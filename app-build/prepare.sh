@@ -31,7 +31,7 @@ for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   rm -f "$RES/mipmap-$n/ic_launcher_foreground.png"
 done
 for f in $(find "$RES" -name 'splash.png'); do
-  read W H < <(identify -format '%w %h' "$f")
+  WH=$(identify -format '%w %h' "$f"); W=${WH% *}; H=${WH#* }
   S=$(( (W < H ? W : H) * 60 / 100 ))
   convert ../icons/logo-full.jpg -resize ${S}x${S} -background '#1c3726' -gravity center -extent ${W}x${H} "$f"
 done
