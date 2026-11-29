@@ -1,6 +1,6 @@
-/* Van Prahari service worker — makes the app open and work without internet */
-const VER = 'vp-v1.2.1';
-const SHELL = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
+/* MP-Patrol service worker — makes the app open and work without internet */
+const VER = 'mpp-v1.3.0';
+const SHELL = ['./', './index.html', './manifest.json', './lamta.js', './icons/logo-full.jpg', './icons/icon-maskable-512.png', './icons/icon-192.png', './icons/icon-512.png'];
 const LIBS = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png', 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png', 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'];

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1b4d2e">
+<meta name="theme-color" content="#1c3726">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Van Prahari | वन प्रहरी</title>
+<title>MP-Patrol</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -39,8 +39,9 @@ textarea{min-height:70px;resize:vertical}
 .btn.sm{min-height:42px;padding:9px 12px;font-size:15px;width:auto;flex:1}
 .row{display:flex;gap:10px;margin-top:10px}
 .link{background:none;border:0;color:var(--g2);font-weight:600;padding:12px 0;width:100%;text-align:center;text-decoration:underline}
-.hero{background:linear-gradient(160deg,#1b4d2e,#2e7d4f);color:#fff;padding:48px 20px 34px;text-align:center;border-radius:0 0 28px 28px}
-.hero img{width:84px;height:84px;border-radius:22px;background:#fff2}
+.hero{background:#1c3726;color:#fff;padding:40px 20px 24px;text-align:center;border-radius:0 0 28px 28px}
+.hero img.logo{width:min(250px,64vw);height:auto;display:block;margin:0 auto}
+.tlogo{width:34px;height:34px;border-radius:9px;flex:none}
 .hero h2{margin:10px 0 2px;font-size:26px}
 .hero p{margin:0;opacity:.85}
 .lang{position:absolute;top:14px;right:14px;background:#ffffff26;border:0;color:#fff;border-radius:20px;padding:6px 14px;font-weight:650}
@@ -155,6 +156,16 @@ textarea{min-height:70px;resize:vertical}
 .conn .ok{color:#1b5e20;font-weight:650}.conn .bad{color:var(--rd);font-weight:650}.conn .demo{color:#7a4a00;font-weight:650}
 .cres{border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
 .cres.ok{background:#eaf6ec;color:#1b5e20}.cres.bad{background:#fdecea;color:#8c1d18}
+.cmp-lbl{color:#fff;font:700 11px/16px system-ui,sans-serif;text-align:center;text-shadow:0 0 3px #000,0 0 2px #000,0 0 1px #000;white-space:nowrap;pointer-events:none}
+.lbl-off .cmp-lbl{display:none}
+.ent{border:1.5px solid var(--bd);border-radius:12px;padding:10px;margin:10px 0;background:#fbfcfb}
+.ent.ok{border-color:var(--g2)}
+.ent .eh{display:flex;align-items:center;gap:8px}
+.ent .eh b{font-size:16px;color:var(--g)}
+.ent .egps{flex:1;font-size:12px}
+.ins .opt label{font-size:14px;padding:10px}
+#at-mode{margin-bottom:12px}
+.compline{font-size:13px;color:var(--g);font-weight:650;margin-top:4px}
 </style>
 </head>
 <body>
@@ -163,9 +174,9 @@ textarea{min-height:70px;resize:vertical}
 <section class="screen" id="s-login">
   <div class="hero" style="position:relative">
     <button class="lang" onclick="toggleLang()">EN / हिं</button>
-    <img src="icons/icon-192.png" alt="">
-    <h2 data-i18n="appName">Van Prahari</h2>
-    <p data-i18n="tagline"></p>
+    <img src="icons/logo-full.jpg" class="logo" alt="MP-Patrol">
+    <h2 data-i18n="appName" class="hide">MP-Patrol</h2>
+    <p data-i18n="tagline" style="margin-top:8px"></p>
   </div>
   <div class="wrap">
     <div id="demoBanner1" class="banner hide" data-i18n="demoLogin"></div>
@@ -213,7 +224,7 @@ textarea{min-height:70px;resize:vertical}
 
 <!-- ============ HOME ============ -->
 <section class="screen" id="s-home">
-  <div class="top"><h1 data-i18n="appName"></h1><button class="ib" onclick="toggleLang()">EN/हिं</button><button class="ib" onclick="openSettings()">⚙</button></div>
+  <div class="top"><img src="icons/icon-192.png" class="tlogo" alt=""><h1 data-i18n="appName"></h1><button class="ib" onclick="toggleLang()">EN/हिं</button><button class="ib" onclick="openSettings()">⚙</button></div>
   <div class="wrap">
     <div id="demoBanner2" class="banner hide" data-i18n="demo"></div>
     <div class="card">
@@ -251,6 +262,10 @@ textarea{min-height:70px;resize:vertical}
       <div id="ps-loc"></div>
       <label data-i18n="team"></label><input id="ps-team">
       <label data-i18n="purpose"></label><input id="ps-purpose">
+      <label data-i18n="selfieH"></label>
+      <div class="opt"><label><input type="radio" name="sf" value="single" checked> <span data-i18n="selfieSingle"></span></label><label><input type="radio" name="sf" value="group"> <span data-i18n="selfieGroup"></span></label></div>
+      <div id="ps-photo"></div>
+      <p class="muted" data-i18n="selfieHelp"></p>
       <p class="muted" data-i18n="patrolTip"></p>
       <div class="row"><button class="btn" onclick="startPatrol()">▶ <span data-i18n="start"></span></button></div>
     </div>
@@ -305,6 +320,18 @@ textarea{min-height:70px;resize:vertical}
 <section class="screen" id="s-attend">
   <div class="top"><button class="ib" onclick="goBack()">←</button><h1 data-i18n="attend"></h1></div>
   <div class="wrap">
+    <div class="seg" id="at-mode">
+      <button type="button" data-m="present" class="on"><b data-i18n="atPresent"></b><small data-i18n="atPresentSub"></small></button>
+      <button type="button" data-m="leave"><b data-i18n="atLeave"></b><small data-i18n="atLeaveSub"></small></button>
+    </div>
+    <div id="at-leave" class="card hide">
+      <h3 data-i18n="atLeave"></h3>
+      <label data-i18n="leaveType"></label><select id="lv-type"></select>
+      <label data-i18n="hqRemarks"></label><input id="lv-rem">
+      <p class="muted" data-i18n="leaveHelp"></p>
+      <div class="row"><button class="btn" onclick="submitLeave()">✓ <span data-i18n="saveLeave"></span></button></div>
+    </div>
+    <div id="at-present">
     <div id="at-hq" class="hqbox"></div>
     <div class="card">
       <label data-i18n="attType"></label><select id="at-type"></select>
@@ -314,6 +341,7 @@ textarea{min-height:70px;resize:vertical}
     </div>
     <div class="card"><h3 data-i18n="attPhoto"></h3><div id="at-photos"></div><p class="muted" data-i18n="stampHelp"></p></div>
     <button class="btn" onclick="submitAttend()" data-i18n="submit"></button>
+    </div>
   </div>
 </section>
 
@@ -433,6 +461,7 @@ textarea{min-height:70px;resize:vertical}
 <div id="toast"></div>
 
 <script src="config.js"></script>
+<script src="lamta.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -445,8 +474,8 @@ textarea{min-height:70px;resize:vertical}
    ===================================================================== */
 const CONFIG = {
   API_URL: (window.VP_CONFIG && window.VP_CONFIG.API_URL) || '',
-  APP: 'Van Prahari',
-  VERSION: '1.2.1'
+  APP: 'MP-Patrol',
+  VERSION: '1.3.0'
 };
 
 /* ---------------- helpers ---------------- */
@@ -472,7 +501,7 @@ function hav(a, b, c, d) { const R = 6371000, r = Math.PI / 180; const x = Math.
 /* ---------------- language ---------------- */
 const T = {
 en: {
- appName:'Van Prahari', tagline:'Forest field staff app', login:'Login', empOrMobile:'Employee ID or Mobile no.', password:'Password', showPw:'Show password',
+ appName:'MP-Patrol', tagline:'Forest field staff app · Madhya Pradesh', login:'Login', empOrMobile:'Employee ID or Mobile no.', password:'Password', showPw:'Show password',
  forgot:'Forgot password / New user? Set password with OTP', setPwTitle:'Set / Reset password', otpHelp:'Enter your Employee ID or registered mobile number. An OTP will be sent to your registered mobile.',
  sendOtp:'Send OTP', otp:'OTP (6 digits)', newPw:'New password', confirmPw:'Confirm new password', pwRule:'At least 6 characters.', setPw:'Set password', resendIn:'Resend OTP in', resend:'Resend OTP',
  otpSent:'OTP sent to', pwMismatch:'Passwords do not match', pwShort:'Password must be at least 6 characters', pwDone:'Password set. Please log in.', fillAll:'Please fill all fields',
@@ -481,14 +510,25 @@ en: {
  patrol:'Patrol', inspect:'Beat Inspection', attend:'Attendance', works:'Daily Works Upload', photos:'Photo Upload', settings:'Settings', logout:'Logout',
  online:'● Online', offline:'● Offline', pending:'pending upload', allSynced:'✓ All uploaded', syncing:'Uploading…',
  range:'Range', circle:'Circle', beat:'Beat', select:'-- Select --', camera:'Camera', gallery:'Gallery', remarks:'Remarks', teep:'Teep (auto-written, editable)', submit:'Submit', save:'Save', cancel:'Cancel', yes:'Yes',
+ selfieH:'Start photo (selfie with GPS) *', selfieSingle:'Single selfie', selfieGroup:'Group selfie', 'sf.single':'Single selfie', 'sf.group':'Group selfie',
+ selfieHelp:'The front camera opens. The photo is stamped with GPS, date, time and elevation.', needSelfie:'Take a single or group selfie to start the patrol',
+ 's.notchecked':'Not checked today', 's.checked':'Checked', 's.nfAdd':'Found', 's.foundAdd':'Found — add each one', 's.checkedAdd':'Checked — add each munara',
+ 'add.katai':'Add another felling / stump', 'add.atikraman':'Add another encroachment', 'add.mining':'Add another mining spot', 'add.munara':'Add next munara',
+ 'f.species':'Species', 'f.girth':'Girth (cm)', 'f.stumps':'No. of stumps', 'f.encroacher':'Encroacher name', 'f.areaHa':'Area (ha)', 'f.activity':'Type', 'f.mineral':'Mineral', 'f.volume':'Quantity (cum)', 'f.munaraNo':'Munara no.', 'f.cond':'Condition',
+ 'o.crop':'Crop / cultivation', 'o.hut':'Hut / house', 'o.fence':'Fencing', 'o.other':'Other', 'o.sand':'Sand', 'o.stone':'Stone', 'o.murrum':'Murrum', 'o.soil':'Soil', 'o.intact':'Intact', 'o.damaged':'Damaged', 'o.missing':'Missing', 'o.shifted':'Shifted',
+ entries:'entries', noPhoto:'without photo', entPhoto:'GPS photo', entGpsWait:'GPS will come from the photo', delEntry:'Delete this entry?', needEntry:'Add at least one entry for',
+ atPresent:'Present', atPresentSub:'GPS photo + HQ check', atLeave:'On leave', atLeaveSub:'One tap — no photo needed', leaveType:'Leave type (optional)', lvAny:'— not specified —',
+ 'lv.casual':'Casual leave', 'lv.earned':'Earned leave', 'lv.medical':'Medical leave', 'lv.other':'Other leave', saveLeave:'Save leave', leaveHelp:'No photo or GPS is needed for leave. It is saved for today.',
  connBtn:'Connection', connTitle:'Backend connection', connHelp:'Normally the backend URL comes from config.js automatically. If it does not connect, paste the Web app URL from Apps Script (it ends in /exec), tap Test, then Save.',
  cnTest:'Test', cnReset:'Clear saved URL', cnResetDone:'Saved URL cleared — using config.js', cnSource:'Now using', cnSrcPhone:'URL saved on this phone', cnSrcLast:'last URL that worked',
  cnEmpty:'No backend URL — the app is in demo mode. Put the Web app URL in config.js (or paste it here).', cnDev:'This is a “/dev” test link — it works only for the script owner. Use the Web app URL ending in /exec from Deploy → Manage deployments.',
  cnFormat:'This is not a Web app URL. It must look like https://script.google.com/macros/s/AKfy…/exec (no spaces, no quotes).',
  cnBlocked:'Google did not let the app in. In Apps Script: Deploy → Manage deployments → ✏ → Execute as: Me · Who has access: Anyone → Version: New version → Deploy. Then test again.',
- cnNotJson:'This URL opens a web page, not the Van Prahari backend. Copy the Web app URL of the Van Prahari Backend project.', cnNotVp:'This URL is a different script, not the Van Prahari backend.',
- cnOk:'Connected to the Van Prahari backend', cnOld:'old backend code: paste the new Code.gs, run setup, deploy a New version', cnDemo:'Demo mode — backend not connected', cnChecking:'Checking backend…',
+ cnNotJson:'This URL opens a web page, not the MP-Patrol backend. Copy the Web app URL of the MP-Patrol / Van Prahari Backend project.', cnNotVp:'This URL is a different script, not the MP-Patrol backend.',
+ cnOk:'Connected to the MP-Patrol backend', cnOld:'old backend code: paste the new Code.gs, run setup, deploy a New version', cnDemo:'Demo mode — backend not connected', cnChecking:'Checking backend…',
  cnConnected:'Connected to Google Drive backend', cnNotConn:'Backend not connected — tap ⚙ Connection', cnUnreach:'Cannot reach the backend. On the login screen tap ⚙ Connection → Test to see why.', cnDemoOut:'The real backend is now connected — please log in with your own ID and password.',
+ gLamta:'Lamta Project compartments', gComp:'Compartment', gOutside:'— outside Lamta compartments', gBlock:'Block', gTapped:'Tapped point', gCompNos:'Show compartment numbers', gComps:'compartments',
+ gFindComp:'Go to compartment no.', gNoComp:'Compartment not found',
  gGpsTitle:'My location', gCompass:'Compass', gGps:'GPS', gPath:'Path', gPolygon:'Polygon', gPoint:'Point', gKml:'Add KML', gLayers:'Layers (Places)',
  gLayersHelp:'Tick to show / hide · tap a name to rename · colour and opacity for each layer · ▸ opens the list of features.',
  gLat:'Latitude', gLng:'Longitude', gAcc:'Accuracy', gElev:'Elevation', gTime:'Time', gCopy:'Copy', gCopied:'Copied', gMark:'Mark point', gName:'Name',
@@ -499,7 +539,7 @@ en: {
  gDem:'Terrain model (Copernicus DEM 90 m, via Open-Meteo)', gGpsAlt:'GPS elevation of the points', gMin:'Min', gMax:'Max', gAscent:'Ascent', gDescent:'Descent', gSource:'Source',
  gCompassHelp:'Hold the phone flat. If the reading jumps, move the phone in a figure-8 to calibrate.', gCompassStart:'Start compass', gHeadSensor:'Phone compass sensor (magnetic north)',
  gHeadGps:'Direction from GPS movement', gNoSensor:'No compass sensor found — walk a few steps to get direction from GPS.',
- gExport:'Export', gFormat:'Format', gWhat:'What to export', gExpAll:'Everything (all layers)', gExpVisible:'Only layers that are switched on', gToPhone:'Save to phone', gToDrive:'Save to Google Drive',
+ gExport:'Export', gFormat:'Format', gWhat:'What to export', gExpAll:'All my layers (drawings + KML files)', gExpVisible:'Only layers that are switched on', gToPhone:'Save to phone', gToDrive:'Save to Google Drive',
  gNothing:'Nothing to export yet', gDelLayer:'Delete layer', gDelFeat:'Delete', gKmzNet:'KMZ needs internet once to load the unzip tool — or use a .kml file', gBadKml:'Not a valid KML file', gEmptyKml:'No points, lines or polygons found in this file',
  gPreviewDl:'File download works in the real app (blocked in this preview).',
  pField:'Field staff', pFieldSub:'Beat Guard · Deputy Ranger · Range Officer', pOfficer:'Officers', pOfficerSub:'Range Officer · SDO · DFO · Admin',
@@ -535,7 +575,7 @@ en: {
  'pc.construction':'Construction works', 'pc.forestry':'Forestry works', 'pc.samiti':'Samiti works'
 },
 hi: {
- appName:'वन प्रहरी', tagline:'वन अमले का फ़ील्ड ऐप', login:'लॉगिन', empOrMobile:'कर्मचारी आईडी या मोबाइल नंबर', password:'पासवर्ड', showPw:'पासवर्ड दिखाएँ',
+ appName:'MP-Patrol', tagline:'वन अमले का फ़ील्ड ऐप · मध्यप्रदेश', login:'लॉगिन', empOrMobile:'कर्मचारी आईडी या मोबाइल नंबर', password:'पासवर्ड', showPw:'पासवर्ड दिखाएँ',
  forgot:'पासवर्ड भूल गए / नए उपयोगकर्ता? OTP से पासवर्ड सेट करें', setPwTitle:'पासवर्ड सेट / रीसेट', otpHelp:'अपनी कर्मचारी आईडी या पंजीकृत मोबाइल नंबर डालें। पंजीकृत मोबाइल पर OTP भेजा जाएगा।',
  sendOtp:'OTP भेजें', otp:'OTP (6 अंक)', newPw:'नया पासवर्ड', confirmPw:'नया पासवर्ड दोबारा', pwRule:'कम से कम 6 अक्षर।', setPw:'पासवर्ड सेट करें', resendIn:'OTP दोबारा भेजें', resend:'OTP दोबारा भेजें',
  otpSent:'OTP भेजा गया', pwMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं', pwShort:'पासवर्ड कम से कम 6 अक्षर का हो', pwDone:'पासवर्ड सेट हो गया। कृपया लॉगिन करें।', fillAll:'कृपया सभी जानकारी भरें',
@@ -544,14 +584,25 @@ hi: {
  patrol:'गश्त', inspect:'बीट निरीक्षण', attend:'उपस्थिति', works:'दैनिक कार्य अपलोड', photos:'फ़ोटो अपलोड', settings:'सेटिंग्स', logout:'लॉगआउट',
  online:'● ऑनलाइन', offline:'● ऑफ़लाइन', pending:'अपलोड बाकी', allSynced:'✓ सब अपलोड', syncing:'अपलोड हो रहा है…',
  range:'परिक्षेत्र', circle:'सर्किल', beat:'बीट', select:'-- चुनें --', camera:'कैमरा', gallery:'गैलरी', remarks:'टिप्पणी', teep:'टीप (स्वतः, बदल सकते हैं)', submit:'जमा करें', save:'सहेजें', cancel:'रद्द करें', yes:'हाँ',
+ selfieH:'शुरुआत फ़ोटो (GPS सहित सेल्फ़ी) *', selfieSingle:'एकल सेल्फ़ी', selfieGroup:'समूह सेल्फ़ी', 'sf.single':'एकल सेल्फ़ी', 'sf.group':'समूह सेल्फ़ी',
+ selfieHelp:'सामने का कैमरा खुलेगा। फ़ोटो पर GPS, दिनांक, समय और ऊँचाई अंकित होगी।', needSelfie:'गश्त शुरू करने के लिए एकल या समूह सेल्फ़ी लें',
+ 's.notchecked':'आज जाँच नहीं की', 's.checked':'जाँच की', 's.nfAdd':'पाया गया', 's.foundAdd':'पाया गया — हर एक जोड़ें', 's.checkedAdd':'जाँच की — हर मुनारा जोड़ें',
+ 'add.katai':'एक और कटाई / ठूँठ जोड़ें', 'add.atikraman':'एक और अतिक्रमण जोड़ें', 'add.mining':'एक और उत्खनन स्थल जोड़ें', 'add.munara':'अगला मुनारा जोड़ें',
+ 'f.species':'प्रजाति', 'f.girth':'गोलाई (से.मी.)', 'f.stumps':'ठूँठ संख्या', 'f.encroacher':'अतिक्रामक का नाम', 'f.areaHa':'क्षेत्रफल (हे.)', 'f.activity':'प्रकार', 'f.mineral':'खनिज', 'f.volume':'मात्रा (घ.मी.)', 'f.munaraNo':'मुनारा क्र.', 'f.cond':'स्थिति',
+ 'o.crop':'फसल / खेती', 'o.hut':'झोपड़ी / मकान', 'o.fence':'बाड़', 'o.other':'अन्य', 'o.sand':'रेत', 'o.stone':'पत्थर', 'o.murrum':'मुरम', 'o.soil':'मिट्टी', 'o.intact':'सुरक्षित', 'o.damaged':'क्षतिग्रस्त', 'o.missing':'गायब', 'o.shifted':'स्थान बदला',
+ entries:'प्रविष्टियाँ', noPhoto:'बिना फ़ोटो', entPhoto:'GPS फ़ोटो', entGpsWait:'GPS फ़ोटो से आएगा', delEntry:'यह प्रविष्टि हटाएँ?', needEntry:'कम से कम एक प्रविष्टि जोड़ें:',
+ atPresent:'उपस्थित', atPresentSub:'GPS फ़ोटो + मुख्यालय जाँच', atLeave:'अवकाश पर', atLeaveSub:'एक टैप — फ़ोटो की ज़रूरत नहीं', leaveType:'अवकाश का प्रकार (वैकल्पिक)', lvAny:'— उल्लेख नहीं —',
+ 'lv.casual':'आकस्मिक अवकाश', 'lv.earned':'अर्जित अवकाश', 'lv.medical':'चिकित्सा अवकाश', 'lv.other':'अन्य अवकाश', saveLeave:'अवकाश दर्ज करें', leaveHelp:'अवकाश के लिए फ़ोटो या GPS की ज़रूरत नहीं। आज की तारीख में दर्ज होगा।',
  connBtn:'कनेक्शन', connTitle:'बैकएंड कनेक्शन', connHelp:'सामान्यतः बैकएंड URL config.js से अपने-आप आता है। न जुड़े तो Apps Script का Web app URL (अंत में /exec) यहाँ पेस्ट करें, “जाँचें” दबाएँ, फिर सहेजें।',
  cnTest:'जाँचें', cnReset:'सहेजा URL हटाएँ', cnResetDone:'सहेजा URL हटाया — अब config.js का URL', cnSource:'अभी उपयोग', cnSrcPhone:'इस फ़ोन में सहेजा URL', cnSrcLast:'पिछला चला हुआ URL',
  cnEmpty:'कोई बैकएंड URL नहीं — ऐप डेमो मोड में है। Web app URL config.js में डालें (या यहाँ पेस्ट करें)।', cnDev:'यह “/dev” टेस्ट लिंक है — यह केवल स्क्रिप्ट मालिक के लिए चलता है। Deploy → Manage deployments से /exec वाला Web app URL लें।',
  cnFormat:'यह Web app URL नहीं है। यह ऐसा होना चाहिए: https://script.google.com/macros/s/AKfy…/exec (बिना स्पेस, बिना कोट्स)।',
  cnBlocked:'Google ने ऐप को अनुमति नहीं दी। Apps Script में: Deploy → Manage deployments → ✏ → Execute as: Me · Who has access: Anyone → Version: New version → Deploy। फिर दोबारा जाँचें।',
- cnNotJson:'यह URL कोई वेब पेज खोलता है, वन प्रहरी बैकएंड नहीं। Van Prahari Backend प्रोजेक्ट का Web app URL कॉपी करें।', cnNotVp:'यह URL किसी दूसरी स्क्रिप्ट का है, वन प्रहरी बैकएंड का नहीं।',
- cnOk:'वन प्रहरी बैकएंड से जुड़ गया', cnOld:'पुराना बैकएंड कोड: नया Code.gs पेस्ट करें, setup चलाएँ, New version डिप्लॉय करें', cnDemo:'डेमो मोड — बैकएंड जुड़ा नहीं', cnChecking:'बैकएंड जाँचा जा रहा है…',
+ cnNotJson:'यह URL कोई वेब पेज खोलता है, MP-Patrol बैकएंड नहीं। Van Prahari Backend प्रोजेक्ट का Web app URL कॉपी करें।', cnNotVp:'यह URL किसी दूसरी स्क्रिप्ट का है, MP-Patrol बैकएंड का नहीं।',
+ cnOk:'MP-Patrol बैकएंड से जुड़ गया', cnOld:'पुराना बैकएंड कोड: नया Code.gs पेस्ट करें, setup चलाएँ, New version डिप्लॉय करें', cnDemo:'डेमो मोड — बैकएंड जुड़ा नहीं', cnChecking:'बैकएंड जाँचा जा रहा है…',
  cnConnected:'Google Drive बैकएंड से जुड़ा है', cnNotConn:'बैकएंड नहीं जुड़ा — ⚙ कनेक्शन दबाएँ', cnUnreach:'बैकएंड तक नहीं पहुँच पा रहे। लॉगिन स्क्रीन पर ⚙ कनेक्शन → जाँचें दबाकर कारण देखें।', cnDemoOut:'असली बैकएंड जुड़ गया है — कृपया अपनी आईडी और पासवर्ड से लॉगिन करें।',
+ gLamta:'लमटा परियोजना कक्ष', gComp:'कक्ष', gOutside:'— लमटा कक्षों के बाहर', gBlock:'ब्लॉक', gTapped:'छुआ गया बिंदु', gCompNos:'कक्ष क्रमांक दिखाएँ', gComps:'कक्ष',
+ gFindComp:'कक्ष क्रमांक पर जाएँ', gNoComp:'कक्ष नहीं मिला',
  gGpsTitle:'मेरी लोकेशन', gCompass:'कम्पास', gGps:'GPS', gPath:'पथ', gPolygon:'बहुभुज', gPoint:'बिंदु', gKml:'KML जोड़ें', gLayers:'परतें (Places)',
  gLayersHelp:'टिक करके दिखाएँ / छिपाएँ · नाम छूकर बदलें · हर परत का रंग और अपारदर्शिता · ▸ से फ़ीचर सूची खुलेगी।',
  gLat:'अक्षांश', gLng:'देशांतर', gAcc:'सटीकता', gElev:'ऊँचाई', gTime:'समय', gCopy:'कॉपी', gCopied:'कॉपी हुआ', gMark:'बिंदु लगाएँ', gName:'नाम',
@@ -562,7 +613,7 @@ hi: {
  gDem:'भू-भाग मॉडल (Copernicus DEM 90 मी, Open-Meteo)', gGpsAlt:'बिंदुओं की GPS ऊँचाई', gMin:'न्यूनतम', gMax:'अधिकतम', gAscent:'चढ़ाई', gDescent:'उतराई', gSource:'स्रोत',
  gCompassHelp:'फ़ोन सीधा (समतल) पकड़ें। रीडिंग अस्थिर हो तो फ़ोन को 8 के आकार में घुमाकर कैलिब्रेट करें।', gCompassStart:'कम्पास चालू करें', gHeadSensor:'फ़ोन का कम्पास सेंसर (चुंबकीय उत्तर)',
  gHeadGps:'GPS गति से दिशा', gNoSensor:'कम्पास सेंसर नहीं मिला — कुछ कदम चलें, GPS से दिशा मिलेगी।',
- gExport:'निर्यात (Export)', gFormat:'फ़ॉर्मेट', gWhat:'क्या निर्यात करें', gExpAll:'सब कुछ (सभी परतें)', gExpVisible:'केवल चालू परतें', gToPhone:'फ़ोन में सहेजें', gToDrive:'Google Drive में सहेजें',
+ gExport:'निर्यात (Export)', gFormat:'फ़ॉर्मेट', gWhat:'क्या निर्यात करें', gExpAll:'मेरी सभी परतें (चित्र + KML फ़ाइलें)', gExpVisible:'केवल चालू परतें', gToPhone:'फ़ोन में सहेजें', gToDrive:'Google Drive में सहेजें',
  gNothing:'निर्यात के लिए कुछ नहीं', gDelLayer:'परत हटाएँ', gDelFeat:'हटाएँ', gKmzNet:'KMZ के लिए एक बार इंटरनेट चाहिए — या .kml फ़ाइल लें', gBadKml:'यह सही KML फ़ाइल नहीं है', gEmptyKml:'इस फ़ाइल में कोई बिंदु / रेखा / बहुभुज नहीं मिला',
  gPreviewDl:'फ़ाइल डाउनलोड असली ऐप में चलेगा (इस प्रीव्यू में बंद है)।',
  pField:'फ़ील्ड अमला', pFieldSub:'बीट गार्ड · डिप्टी रेंजर · परिक्षेत्र अधिकारी', pOfficer:'अधिकारी', pOfficerSub:'परिक्षेत्र अधिकारी · SDO · DFO · एडमिन',
@@ -664,7 +715,7 @@ async function testUrl(url) {
   if (!navigator.onLine) return { ok: false, msg: t('offlineNow') };
   let r; try { r = await fetch(url, { method: 'GET', cache: 'no-store' }); } catch (e) { return { ok: false, msg: t('cnBlocked') }; }
   let j; try { j = await r.json(); } catch (e) { return { ok: false, msg: t('cnNotJson') }; }
-  if (!j.ok || j.app !== 'Van Prahari API') return { ok: false, msg: t('cnNotVp') };
+  if (!j.ok || !/^(MP-Patrol|Van Prahari) API$/.test(j.app || '')) return { ok: false, msg: t('cnNotVp') };
   const v = String(j.version || '1.0');
   return { ok: true, v, msg: `${t('cnOk')} — v${v}` + (v < '1.2' ? ` · ${t('cnOld')}` : '') };
 }
@@ -712,9 +763,9 @@ function setPortal(p) { PORTAL = p; LS.set('portal', p); $$('#portal button').fo
 function demoUser(id) {
   const k = id.toLowerCase();
   const r = k.startsWith('admin') ? 'admin' : k.startsWith('dfo') ? 'dfo' : k.startsWith('sdo') ? 'sdo' : k.startsWith('ro') ? 'ranger' : (k.startsWith('dy') || k.startsWith('dep')) ? 'deputy' : 'beatguard';
-  const L = { beatguard: ['Ramesh Uikey', 'Beat Guard', 'Beat 101', { name: 'Khedi Naka', lat: 21.9016, lng: 77.8991, radius: 500 }],
-    deputy: ['Sunil Dhurve', 'Deputy Ranger', 'Beat 102', { name: 'Sehra Chowki', lat: 21.9265, lng: 77.8985, radius: 500 }],
-    ranger: ['Anita Kumre', 'Range Officer', '', { name: 'Range Office, Demo Range A', lat: 21.9012, lng: 77.8987, radius: 500 }],
+  const L = { beatguard: ['Ramesh Uikey', 'Beat Guard', 'Beat 101', { name: 'Bhadukota Naka', lat: 22.19400, lng: 80.29080, radius: 500 }],
+    deputy: ['Sunil Dhurve', 'Deputy Ranger', 'Beat 102', { name: 'Ukwa Chowki', lat: 22.21900, lng: 80.29100, radius: 500 }],
+    ranger: ['Anita Kumre', 'Range Officer', '', { name: 'Range Office, Ukwa', lat: 22.19360, lng: 80.29070, radius: 500 }],
     sdo: ['S. Verma', 'SDO', '', null], dfo: ['D. Sharma', 'DFO', '', null], admin: ['Office Admin', 'Admin', '', null] }[r];
   return { empId: id, name: L[0], designation: L[1], role: r, roleLabel: L[1], range: r === 'sdo' || r === 'dfo' || r === 'admin' ? '' : 'Demo Range A', circle: L[2] ? 'Circle 1' : '', beat: L[2], hq: L[3] };
 }
@@ -818,6 +869,7 @@ async function stampPhoto(file, m, teep) {
   lines.push(`Elevation: ${m.alt != null ? Math.round(m.alt) + ' m' : '—'}` + (m.acc != null ? `   Accuracy: ±${Math.round(m.acc)} m` : ''));
   const maxW = w * 0.86;
   if (teep) wrapText(x, 'टीप: ' + teep, maxW).slice(0, 4).forEach(l => lines.push(l));
+  const cp = compAt(m.lat, m.lng); if (cp) lines.push(`Comp. ${cp.c} · ${cp.b} beat · ${cp.r} range`);
   const u = user(); lines.push(`${CONFIG.APP} • ${u.name || ''}${u.empId ? ' (' + u.empId + ')' : ''}`);
   const bw = Math.min(w - pd, Math.max(...lines.map(l => x.measureText(l).width)) + pd * 2);
   const bh = lines.length * lh + pd * 1.4;
@@ -853,7 +905,7 @@ function photoBox(el, opt = {}) {
   const st = { list: [] };
   el.className = 'pbox';
   el.innerHTML = `<div class="prow"><button type="button" class="btn sm cam">📷 ${esc(t('camera'))}</button><button type="button" class="btn sm ghost gal">🖼 ${esc(t('gallery'))}</button></div><div class="thumbs"></div>
-    <input type="file" accept="image/*" capture="environment" class="fcam hide"><input type="file" accept="image/*" ${opt.single ? '' : 'multiple'} class="fgal hide">`;
+    <input type="file" accept="image/*" capture="${opt.front ? 'user' : 'environment'}" class="fcam hide"><input type="file" accept="image/*" ${opt.single ? '' : 'multiple'} class="fgal hide">`;
   const th = $('.thumbs', el);
   $('.cam', el).onclick = () => { if (opt.before && !opt.before()) return; $('.fcam', el).click(); };
   $('.gal', el).onclick = () => { if (opt.before && !opt.before()) return; $('.fgal', el).click(); };
@@ -905,7 +957,7 @@ async function trySync(manual) {
         await api('submit', { token: session.token, record: it });
         await idb.del('outbox', it.uid);
         const lg = await idb.get('log', it.uid); if (lg) { lg.status = 'ok'; lg.err = ''; await idb.put('log', lg); }
-        if (it.kind === 'patrol') { const p = await idb.get('patrols', it.uid); if (p) { p.synced = true; (p.obs || []).forEach(o => o.photos = (o.photos || []).map(x => Object.assign({}, x, { data: '', thumb: '' }))); await idb.put('patrols', p); } }
+        if (it.kind === 'patrol') { const p = await idb.get('patrols', it.uid); if (p) { p.synced = true; (p.obs || []).forEach(o => o.photos = (o.photos || []).map(x => Object.assign({}, x, { data: '', thumb: '' }))); p.startPhotos = (p.startPhotos || []).map(x => Object.assign({}, x, { data: '' })); await idb.put('patrols', p); } }
         ok++;
       } catch (e) {
         if (e.code === 'AUTH') { toast(t('sessionExpired'), 5000); session = null; LS.del('session'); resetTo('s-login'); break; }
@@ -1012,13 +1064,42 @@ function makeMap(elId, key) {
     L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, subdomains: 'abc', attribution: '© OpenTopoMap' })
   ];
   const li = LS.get('layer', 0) % layers.length;
-  const map = L.map(elId, { zoomControl: true }).setView([21.9, 77.9], 12);
+  const map = L.map(elId, { zoomControl: true }); const lb = lamtaBounds(); if (lb) map.fitBounds(lb); else map.setView([21.9, 77.9], 12);
   layers[li].addTo(map);
   maps[key] = { map, layers, li };
   setTimeout(() => map.invalidateSize(), 200);
   return map;
 }
 function cycleLayer(key) { const m = maps[key]; if (!m) return; m.map.removeLayer(m.layers[m.li]); m.li = (m.li + 1) % m.layers.length; m.layers[m.li].addTo(m.map); LS.set('layer', m.li); }
+/* ---------------- Lamta Project compartments (built-in map layer, from the uploaded KMLs) ---------------- */
+const LMT = { idx: null };
+function lamtaReady() { return !!(window.LAMTA && LAMTA.f && LAMTA.f.length); }
+function lamtaIndex() {
+  if (LMT.idx || !lamtaReady()) return LMT.idx;
+  LMT.idx = LAMTA.f.map(f => { let a = 90, b = -90, c = 180, d = -180; f.g.forEach(pg => pg[0].forEach(q => { if (q[0] < a) a = q[0]; if (q[0] > b) b = q[0]; if (q[1] < c) c = q[1]; if (q[1] > d) d = q[1]; })); return [a, b, c, d]; });
+  return LMT.idx;
+}
+function inRing(lat, lng, r) { let ins = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = r[i][0], xi = r[i][1], yj = r[j][0], xj = r[j][1]; if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) ins = !ins; } return ins; }
+function compAt(lat, lng) {
+  if (lat == null || lng == null || !lamtaReady()) return null; const ix = lamtaIndex();
+  for (let k = 0; k < LAMTA.f.length; k++) { const b = ix[k]; if (lat < b[0] || lat > b[1] || lng < b[2] || lng > b[3]) continue;
+    const f = LAMTA.f[k]; for (const pg of f.g) if (inRing(lat, lng, pg[0]) && !pg.slice(1).some(h => inRing(lat, lng, h))) return f; }
+  return null;
+}
+function compArea(f) { return f.g.reduce((a, pg) => a + ringArea(pg[0]) - pg.slice(1).reduce((x, h) => x + ringArea(h), 0), 0); }
+function compPopup(f) { return `<b>Comp. ${esc(f.c)}</b> (${esc(f.l)})<br>${esc(f.b)} beat · ${esc(f.r)} range<br>${esc(f.k)} block · ${(compArea(f) / 10000).toFixed(1)} ha`; }
+function lamtaBounds() { if (!lamtaReady()) return null; let a = 90, b = -90, c = 180, d = -180; lamtaIndex().forEach(x => { a = Math.min(a, x[0]); b = Math.max(b, x[1]); c = Math.min(c, x[2]); d = Math.max(d, x[3]); }); return L.latLngBounds([a, c], [b, d]); }
+function lamtaLayer(map, o = {}) {
+  if (!lamtaReady() || !window.L) return null;
+  if (!map.getPane('lamta')) map.createPane('lamta').style.zIndex = 350;   // below drawings and tracks
+  const color = o.color || '#ffd54f', op = o.opacity ?? 1, rend = L.canvas({ padding: 0.3, pane: 'lamta' }), g = L.featureGroup();
+  LAMTA.f.forEach(f => g.addLayer(L.polygon(f.g, { renderer: rend, pane: 'lamta', interactive: false, color, weight: 1.6, opacity: op, fill: (o.fillOpacity || 0) > 0, fillColor: color, fillOpacity: (o.fillOpacity || 0) * op })));
+  if (!o.noClick && !map._lamtaClick) { map._lamtaClick = true; map.on('click', e => { const f = compAt(e.latlng.lat, e.latlng.lng); if (f) L.popup().setLatLng(e.latlng).setContent(compPopup(f)).openOn(map); }); }
+  if (o.labels !== false) LAMTA.f.forEach(f => { if (f.p) g.addLayer(L.marker(f.p, { icon: L.divIcon({ className: 'cmp-lbl', html: esc(f.c), iconSize: [48, 16], iconAnchor: [24, 8] }), interactive: false, keyboard: false })); });
+  const upd = () => map.getContainer().classList.toggle('lbl-off', map.getZoom() < (o.minLabelZoom || 12));
+  map.on('zoomend', upd); upd();
+  g.addTo(map); g.bringToBack && g.bringToBack(); return g;
+}
 function openPatrol() { show('s-patrol'); }
 ONSHOW['s-patrol'] = async () => {
   const ap = await idb.get('kv', 'activePatrol'); if (ap) { P = ap; return resumePatrolUI(); }
@@ -1026,18 +1107,21 @@ ONSHOW['s-patrol'] = async () => {
   $('#pt-list').innerHTML = list.length ? list.map(p => `<div class="it" onclick="viewPatrol('${p.id}')"><div><b>${esc(t('pt.' + p.type))}</b> — ${esc(p.loc.beat)}<small>${fmtDT(new Date(p.start))} • ${(p.distance / 1000).toFixed(2)} km • ${p.obs.length} obs</small></div><span class="st ${p.synced ? 'ok' : ''}">${p.synced ? '✓' : '⬆'}</span></div>`).join('') : `<p class="muted">${esc(t('noPatrols'))}</p>`;
 };
 RERENDER['s-patrol'] = ONSHOW['s-patrol'];
-let psLoc;
+let psLoc, psBox;
 function openPatrolStart() { show('s-patrol-start'); }
+const selfieType = () => ($('input[name=sf]:checked') || {}).value || 'single';
 ONSHOW['s-patrol-start'] = () => {
   fillSel($('#ps-type'), PT, 'pt.'); psLoc = locSel($('#ps-loc'));
+  psBox = photoBox($('#ps-photo'), { front: true, teep: () => { const l = psLoc.get(); return `Patrol start — ${T.en['sf.' + selfieType()]} — ${T.en['pt.' + $('#ps-type').value]}${$('#ps-team').value.trim() ? ' — ' + $('#ps-team').value.trim() : ''} — ${l.beat || ''}`; } });
   getPos().catch(() => {}); // warm up GPS
 };
-RERENDER['s-patrol-start'] = ONSHOW['s-patrol-start'];
+RERENDER['s-patrol-start'] = () => fillSel($('#ps-type'), PT, 'pt.');
 async function startPatrol() {
   if (!psLoc.valid()) return toast(t('needLoc'));
+  if (!psBox.count()) { $('#ps-photo').scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(t('needSelfie'), 3500); }
   psLoc.remember();
   P = { id: 'pat-' + uid(), type: $('#ps-type').value, loc: psLoc.get(), team: $('#ps-team').value.trim(), purpose: $('#ps-purpose').value.trim(),
-        start: Date.now(), end: null, pausedMs: 0, pausedAt: null, segs: [[]], distance: 0, obs: [] };
+        start: Date.now(), end: null, pausedMs: 0, pausedAt: null, segs: [[]], distance: 0, obs: [], selfie: selfieType(), startPhotos: psBox.get() };
   await idb.put('kv', P, 'activePatrol');
   stack.length = 0; stack.push('s-home'); hpush({}, '');
   resumePatrolUI();
@@ -1045,6 +1129,7 @@ async function startPatrol() {
 function resumePatrolUI() {
   show('s-patrol-active');
   const map = makeMap('pa-map', 'active');
+  lamtaLayer(map, { color: '#ffd54f', fillOpacity: 0.06, minLabelZoom: 12 });
   const all = P.segs.flat();
   maps.active.lines = P.segs.map(s => L.polyline(s.map(p => [p[0], p[1]]), { color: '#e53935', weight: 5 }).addTo(map));
   maps.active.me = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#1e88e5', fillOpacity: 1 });
@@ -1064,7 +1149,8 @@ function onPos(pos) {
   lastFix = pos; if (!P) return;
   const c = pos.coords, now = pos.timestamp || Date.now();
   $('#pa-acc').textContent = Math.round(c.accuracy);
-  $('#pa-gps').textContent = `${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}` + (c.altitude != null ? ` • ${Math.round(c.altitude)} m` : '');
+  const cp = compAt(c.latitude, c.longitude);
+  $('#pa-gps').textContent = `${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}` + (c.altitude != null ? ` • ${Math.round(c.altitude)} m` : '') + (cp ? ` • Comp. ${cp.c} (${cp.b})` : '');
   const m = maps.active; if (m) { m.me.setLatLng([c.latitude, c.longitude]); if (!m.map.hasLayer(m.me)) { m.me.addTo(m.map); m.map.setView([c.latitude, c.longitude], 16); } }
   if (P.pausedAt) return;
   if (c.accuracy > 50) { $('#pa-gps').textContent += ' • ' + t('gpsWeak'); return; }
@@ -1105,7 +1191,8 @@ async function stopPatrol() {
   await idb.put('patrols', done); await idb.del('kv', 'activePatrol');
   const rec = baseRecord('patrol', done.loc); rec.uid = done.id; rec.capturedAt = new Date(done.start).toISOString();
   rec.patrol = { type: done.type, typeLabel: T.en['pt.' + done.type], team: done.team, purpose: done.purpose, start: new Date(done.start).toISOString(), end: new Date(done.end).toISOString(),
-    durationMin: Math.round(elapsed(done) / 60000), distanceKm: +(done.distance / 1000).toFixed(3), points: done.segs.reduce((a, s) => a + s.length, 0) };
+    durationMin: Math.round(elapsed(done) / 60000), distanceKm: +(done.distance / 1000).toFixed(3), points: done.segs.reduce((a, s) => a + s.length, 0), selfieType: T.en['sf.' + (done.selfie || 'single')] };
+  rec.startPhotos = done.startPhotos || [];
   rec.kml = buildKml(done);
   rec.observations = done.obs.map(o => ({ id: o.id, time: o.time, cat: o.cat, catLabel: T.en['ob.' + o.cat], detail: o.detail, count: o.count, remarks: o.remarks, lat: o.lat, lng: o.lng, alt: o.alt, photos: o.photos }));
   await enqueue(rec, `${t('pt.' + done.type)} — ${done.loc.beat} — ${(done.distance / 1000).toFixed(2)} km`);
@@ -1137,6 +1224,7 @@ async function viewPatrol(id) {
   show('s-patrol-view');
   const p = viewing; $('#pv-title').textContent = t('pt.' + p.type); $('#pv-gmaps').href = gmapsUrl(p);
   const map = makeMap('pv-map', 'view'); const b = [];
+  lamtaLayer(map, { color: '#ffd54f', fillOpacity: 0.06, minLabelZoom: 12 });
   p.segs.forEach(s => { const ll = s.map(x => [x[0], x[1]]); b.push(...ll); L.polyline(ll, { color: '#e53935', weight: 5 }).addTo(map); });
   if (b.length) { L.circleMarker(b[0], { radius: 7, color: '#2e7d32', fillOpacity: 1 }).addTo(map).bindPopup('Start'); L.circleMarker(b[b.length - 1], { radius: 7, color: '#b71c1c', fillOpacity: 1 }).addTo(map).bindPopup('End'); }
   p.obs.forEach(o => { if (o.lat != null) { L.marker([o.lat, o.lng]).addTo(map).bindPopup(`<b>${esc(t('ob.' + o.cat))}</b><br>${esc(o.detail)}`); b.push([o.lat, o.lng]); } });
@@ -1147,6 +1235,7 @@ async function viewPatrol(id) {
     <div class="it"><span>${esc(t('distKm'))}</span><b>${(p.distance / 1000).toFixed(2)}</b></div>
     <div class="it"><span>${esc(t('duration'))}</span><b>${fmtDur(elapsed(p))}</b></div>
     <div class="it"><span>${esc(t('team'))}</span><b>${esc(p.team) || '—'}</b></div>
+    ${(p.startPhotos || []).some(x => x.thumb || x.data) ? `<div class="it"><span>${esc(t('sf.' + (p.selfie || 'single')))}</span><span class="strip">${p.startPhotos.map(x => `<img src="${x.thumb || x.data}" style="width:64px;height:64px;object-fit:cover;border-radius:8px" onclick="viewImg('${x.data || x.thumb}')">`).join('')}</span></div>` : ''}
     <div class="it"><span>${esc(t('observations'))}</span><b>${p.obs.length}</b></div>
     <div class="it"><span>Google Drive</span><span class="st ${p.synced ? 'ok' : ''}">${p.synced ? '✓' : '⬆ ' + esc(t('pending'))}</span></div></div>`;
 }
@@ -1177,6 +1266,7 @@ ${obs}
 }
 function downloadKml() {
   if (!viewing) return;
+  if (window.MPP_NATIVE) return saveFile(`patrol_${viewing.loc.beat}_${isoDay(new Date(viewing.start))}.kml`.replace(/\s+/g, '_'), buildKml(viewing), 'application/vnd.google-earth.kml+xml');
   if (window.VP_PREVIEW) return toast('KML download works in the real app (downloads are blocked in this preview).', 4000);
   const blob = new Blob([buildKml(viewing)], { type: 'application/vnd.google-earth.kml+xml' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `patrol_${viewing.loc.beat}_${isoDay(new Date(viewing.start))}.kml`.replace(/\s+/g, '_');
@@ -1189,37 +1279,112 @@ function gmapsUrl(p) {
   return `https://www.google.com/maps/dir/?api=1&origin=${o[0]},${o[1]}&destination=${d[0]},${d[1]}&waypoints=${encodeURIComponent(wps)}&travelmode=walking`;
 }
 
-/* ---------------- BEAT INSPECTION ---------------- */
+/* ---------------- BEAT INSPECTION (many GPS-photo entries per item) ---------------- */
 const INS = [
-  { k: 'patrol', st: ['done', 'notdone'] }, { k: 'katai', st: ['nf', 'found'] }, { k: 'atikraman', st: ['nf', 'found'] },
-  { k: 'mining', st: ['nf', 'found'] }, { k: 'munara', st: ['intact', 'damaged', 'missing'] }
+  { k: 'patrol', single: true, st: ['done', 'notdone'] },
+  { k: 'katai', none: 'nf', yes: 'found', fields: [['species', 'f.species', 't'], ['girth', 'f.girth', 'n'], ['count', 'f.stumps', 'n', '1']], qtyKey: 'count' },
+  { k: 'atikraman', none: 'nf', yes: 'found', fields: [['name', 'f.encroacher', 't'], ['area', 'f.areaHa', 'n'], ['activity', 'f.activity', 's', ['crop', 'hut', 'fence', 'other']]], qtyKey: 'area' },
+  { k: 'mining', none: 'nf', yes: 'found', fields: [['mineral', 'f.mineral', 's', ['sand', 'stone', 'murrum', 'soil', 'other']], ['qty', 'f.volume', 'n']], qtyKey: 'qty' },
+  { k: 'munara', none: 'notchecked', yes: 'checked', munara: true, fields: [['no', 'f.munaraNo', 't'], ['cond', 'f.cond', 's', ['intact', 'damaged', 'missing', 'shifted']]] }
 ];
-let inLoc, inBoxes = {};
+let inLoc, IN = {};
 function openInspect() { show('s-inspect'); }
 ONSHOW['s-inspect'] = () => {
   inLoc = locSel($('#in-loc')); $('#in-date').value = isoDay(new Date()); $('#in-rem').value = '';
-  $('#in-items').innerHTML = INS.map((it, i) => `<div class="card ins" id="ins-${it.k}"><h3><span>${i + 1}. ${esc(t('in.' + it.k))}</span><span class="req">● ${esc(t('photoReq'))}</span></h3>
-    <div class="grid2"><div><label>${esc(t('itemStatus'))}</label><select class="ist">${it.st.map(s => `<option value="${s}">${esc(t('s.' + s))}</option>`).join('')}</select></div>
-    <div><label>${esc(t('iq.' + it.k))}</label><input class="iqty" inputmode="decimal"></div></div>
-    <label>${esc(t('remarks'))}</label><input class="irem"><label>${esc(t('photosH'))}</label><div class="iph"></div></div>`).join('');
-  inBoxes = {};
+  IN = {};
+  $('#in-items').innerHTML = INS.map((it, i) => it.single
+    ? `<div class="card ins" id="ins-${it.k}"><h3><span>${i + 1}. ${esc(t('in.' + it.k))}</span><span class="req">● ${esc(t('photoReq'))}</span></h3>
+        <div class="grid2"><div><label>${esc(t('itemStatus'))}</label><select class="ist">${it.st.map(x => `<option value="${x}">${esc(t('s.' + x))}</option>`).join('')}</select></div>
+        <div><label>${esc(t('iq.' + it.k))}</label><input class="iqty" inputmode="decimal"></div></div>
+        <label>${esc(t('remarks'))}</label><input class="irem"><label>${esc(t('photosH'))}</label><div class="iph"></div></div>`
+    : `<div class="card ins" id="ins-${it.k}"><h3><span>${i + 1}. ${esc(t('in.' + it.k))}</span><span class="req"></span></h3>
+        <div class="opt"><label><input type="radio" name="m-${it.k}" value="none" checked> ${esc(t('s.' + it.none))}</label><label><input type="radio" name="m-${it.k}" value="yes"> ${esc(t('s.' + it.yes + 'Add'))}</label></div>
+        <div class="ents"></div><button type="button" class="btn ghost addent hide">＋ ${esc(t('add.' + it.k))}</button></div>`).join('');
   INS.forEach(it => {
     const card = $('#ins-' + it.k);
-    inBoxes[it.k] = photoBox($('.iph', card), {
-      teep: () => { const l = inLoc.get(); return `Beat inspection: ${T.en['in.' + it.k]} — ${T.en['s.' + $('.ist', card).value]}${$('.irem', card).value ? ', ' + $('.irem', card).value : ''} — ${l.beat}, ${l.circle}`; },
-      onChange: () => { const ok = inBoxes[it.k].count() > 0; card.classList.toggle('done', ok); $('.req', card).textContent = '● ' + t(ok ? 'photoOk' : 'photoReq'); }
-    });
+    if (it.single) {
+      const st = IN[it.k] = {};
+      st.box = photoBox($('.iph', card), {
+        teep: () => { const l = inLoc.get(); return `Beat inspection: ${T.en['in.' + it.k]} — ${T.en['s.' + $('.ist', card).value]}${$('.irem', card).value ? ', ' + $('.irem', card).value : ''} — ${l.beat}, ${l.circle}`; },
+        onChange: () => insHead(it) });
+      return;
+    }
+    IN[it.k] = { mode: 'none', entries: [] };
+    $$(`input[name=m-${it.k}]`, card).forEach(r => r.onchange = () => { IN[it.k].mode = r.value; if (r.value === 'yes' && !IN[it.k].entries.length) addEntry(it); insHead(it); });
+    $('.addent', card).onclick = () => addEntry(it);
+    insHead(it);
   });
 };
+RERENDER['s-inspect'] = () => {};
+function fieldHtml(it, f) {
+  const [k, lab, ty, def] = f;
+  if (ty === 's') return `<div><label>${esc(t(lab))}</label><select data-f="${k}">${f[3].map(o => `<option value="${o}">${esc(t('o.' + o))}</option>`).join('')}</select></div>`;
+  return `<div><label>${esc(t(lab))}</label><input data-f="${k}" ${ty === 'n' ? 'inputmode="decimal"' : ''} value="${esc(def || '')}"></div>`;
+}
+function entDesc(it, el, en) {
+  return it.fields.map(([k, lab, ty]) => { const v = $(`[data-f=${k}]`, el).value.trim(); if (!v) return ''; return `${(en ? T.en : T[LANG])[lab] || T.en[lab]}: ${ty === 's' ? ((en ? T.en : T[LANG])['o.' + v] || v) : v}`; }).filter(Boolean).join(', ');
+}
+function addEntry(it) {
+  const st = IN[it.k], id = 'e' + uid(), el = document.createElement('div');
+  el.className = 'ent'; el.dataset.id = id;
+  el.innerHTML = `<div class="eh"><b class="eno"></b><span class="egps muted">${esc(t('entGpsWait'))}</span><button type="button" class="mini red edel" aria-label="delete">✕</button></div>
+    <div class="grid2">${it.fields.map(f => fieldHtml(it, f)).join('')}</div>
+    <label>${esc(t('remarks'))}</label><input class="erem"><label>${esc(t('entPhoto'))} *</label><div class="eph"></div>`;
+  $('#ins-' + it.k + ' .ents').appendChild(el);
+  const ent = { id, el };
+  ent.box = photoBox($('.eph', el), {
+    teep: () => { const l = inLoc.get(); const n = st.entries.indexOf(ent) + 1; return `Beat inspection: ${T.en['in.' + it.k]} #${n}${entDesc(it, el, true) ? ' — ' + entDesc(it, el, true) : ''}${$('.erem', el).value ? ' — ' + $('.erem', el).value : ''} — ${l.beat}`; },
+    onChange: () => { const ph = ent.box.get(), g = firstGps(ph), cp = compAt(g.lat, g.lng);
+      $('.egps', el).textContent = ph.length && g.lat != null ? `📍 ${g.lat.toFixed(5)}, ${g.lng.toFixed(5)}${cp ? ' · Comp. ' + cp.c : ''}` : t('entGpsWait');
+      el.classList.toggle('ok', ph.length > 0); insHead(it); } });
+  $('.edel', el).onclick = async () => { if (ent.box.count() && !(await ask(t('delEntry')))) return; st.entries.splice(st.entries.indexOf(ent), 1); el.remove(); insHead(it); };
+  st.entries.push(ent); insHead(it);
+  setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
+function insHead(it) {
+  const card = $('#ins-' + it.k), st = IN[it.k], req = $('.req', card);
+  if (it.single) { const ok = st.box.count() > 0; card.classList.toggle('done', ok); req.textContent = '● ' + t(ok ? 'photoOk' : 'photoReq'); return; }
+  const yes = st.mode === 'yes';
+  $('.ents', card).classList.toggle('hide', !yes); $('.addent', card).classList.toggle('hide', !yes);
+  st.entries.forEach((e, i) => $('.eno', e.el).textContent = '#' + (i + 1));
+  const miss = st.entries.filter(e => !e.box.count()).length;
+  card.classList.toggle('done', !yes || (st.entries.length > 0 && !miss));
+  req.textContent = !yes ? '✓ ' + t('s.' + it.none) : `${st.entries.length} ${t('entries')}${miss ? ' · ' + miss + ' ' + t('noPhoto') : ' ✓'}`;
+}
 async function submitInspect() {
   if (!inLoc.valid()) return toast(t('needLoc'));
-  for (const it of INS) if (!inBoxes[it.k].count()) { $('#ins-' + it.k).scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needItemPhoto')} ${t('in.' + it.k)}`); }
+  for (const it of INS) {
+    const card = $('#ins-' + it.k), st = IN[it.k];
+    if (it.single) { if (!st.box.count()) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needItemPhoto')} ${t('in.' + it.k)}`); } continue; }
+    if (st.mode !== 'yes') continue;
+    if (!st.entries.length) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needEntry')} ${t('in.' + it.k)}`); }
+    const bad = st.entries.findIndex(e => !e.box.count());
+    if (bad >= 0) { st.entries[bad].el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needItemPhoto')} ${t('in.' + it.k)} #${bad + 1}`, 3500); }
+  }
   inLoc.remember();
   const rec = baseRecord('inspection', inLoc.get());
   rec.date = $('#in-date').value; rec.remarks = $('#in-rem').value.trim();
-  rec.items = INS.map(it => { const c = $('#ins-' + it.k); return { key: it.k, label: T.en['in.' + it.k], status: T.en['s.' + $('.ist', c).value], qty: $('.iqty', c).value.trim(), remarks: $('.irem', c).value.trim(), photos: inBoxes[it.k].get() }; });
-  rec.gps = firstGps(rec.items.flatMap(i => i.photos));
-  await enqueue(rec, `${t('inspect')} — ${rec.loc.beat}`); goBack();
+  rec.items = INS.map(it => {
+    const st = IN[it.k], card = $('#ins-' + it.k);
+    if (it.single) return { key: it.k, label: T.en['in.' + it.k], status: T.en['s.' + $('.ist', card).value], qty: $('.iqty', card).value.trim(), remarks: $('.irem', card).value.trim(), photos: st.box.get(), entries: [] };
+    const yes = st.mode === 'yes';
+    const entries = yes ? st.entries.map((e, i) => {
+      const v = {}; it.fields.forEach(([k]) => v[k] = $(`[data-f=${k}]`, e.el).value.trim());
+      const ph = e.box.get(), g = firstGps(ph), cp = compAt(g.lat, g.lng);
+      return { id: 'ent-' + uid(), no: it.munara ? (v.no || String(i + 1)) : String(i + 1), status: it.munara ? T.en['o.' + v.cond] : 'Found', fields: v,
+        details: entDesc(it, e.el, true), qty: it.qtyKey ? v[it.qtyKey] : '', remarks: $('.erem', e.el).value.trim(),
+        lat: g.lat ?? null, lng: g.lng ?? null, alt: g.alt ?? null, comp: cp ? cp.c : '', time: ph[0] ? ph[0].time : '', photos: ph };
+    }) : [];
+    let status, qty = '';
+    if (!yes) status = T.en['s.' + it.none];
+    else if (it.munara) { const c = k => entries.filter(e => e.fields.cond === k).length, issues = c('damaged') + c('missing') + c('shifted');
+      status = issues ? `Checked ${entries.length}: ${c('damaged')} damaged, ${c('missing')} missing, ${c('shifted')} shifted` : `Checked ${entries.length}: all intact`; qty = String(entries.length); }
+    else { status = `Found (${entries.length})`; qty = String(+entries.reduce((a, e) => a + (parseFloat(e.qty) || 0), 0).toFixed(2)); }
+    return { key: it.k, label: T.en['in.' + it.k], status, qty, remarks: entries.map(e => `#${e.no} ${e.details}${e.comp ? ' (Comp. ' + e.comp + ')' : ''}${e.remarks ? ' — ' + e.remarks : ''}`).join(' | '), photos: [], entries };
+  });
+  rec.gps = firstGps(rec.items.flatMap(i => i.photos.concat(...i.entries.map(e => e.photos))));
+  const n = rec.items.reduce((a, i) => a + i.entries.length, 0);
+  await enqueue(rec, `${t('inspect')} — ${rec.loc.beat}${n ? ` (${n} ${t('entries')})` : ''}`); goBack();
 }
 
 /* ---------------- ATTENDANCE (with HQ check) ---------------- */
@@ -1269,7 +1434,21 @@ function renderHQ(keep, keepRem) {
   updTeep();
 }
 function openAttend() { show('s-attend'); }
+const LV = ['', 'casual', 'earned', 'medical', 'other'];
+function setAttMode(m) { $$('#at-mode button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); $('#at-leave').classList.toggle('hide', m !== 'leave'); $('#at-present').classList.toggle('hide', m === 'leave'); }
+$$('#at-mode button').forEach(b => b.onclick = () => setAttMode(b.dataset.m));
+async function submitLeave() {
+  const u = user(), last = LS.get('lastLoc', {});
+  const loc = u.range ? { range: u.range, circle: u.circle || '', beat: u.beat || '' } : { range: last.range || '', circle: last.circle || '', beat: last.beat || '' };
+  const rec = baseRecord('attendance', loc), lt = $('#lv-type').value, rem = $('#lv-rem').value.trim();
+  rec.attType = 'Leave'; rec.leaveType = lt ? T.en['lv.' + lt] : '';
+  rec.teep = `${u.name || ''} — Leave${rec.leaveType ? ' (' + rec.leaveType + ')' : ''}${rem ? ' — ' + rem : ''}`;
+  rec.photos = []; rec.gps = {}; rec.source = '';
+  const hq = u.hq; rec.hq = { name: hq ? hq.name : '', distance: null, status: 'Leave', reason: 'Leave', remarks: [rec.leaveType, rem].filter(Boolean).join(' — ') };
+  await enqueue(rec, `${t('attend')} — ${t('atLeave')}${rec.leaveType ? ' (' + t('lv.' + lt) + ')' : ''}`); goBack();
+}
 ONSHOW['s-attend'] = () => {
+  setAttMode('present'); $('#lv-type').innerHTML = LV.map(x => `<option value="${x}">${esc(x ? t('lv.' + x) : t('lvAny'))}</option>`).join(''); $('#lv-rem').value = '';
   fillSel($('#at-type'), AT, 'at.'); const h = new Date().getHours(); $('#at-type').value = h >= 14 ? 'out' : 'in';
   atTeepEdited = false;
   atLoc = locSel($('#at-loc'), updTeep);
@@ -1360,8 +1539,38 @@ function ringArea(c) { if (c.length < 3) return 0; const R = 6378137, r = Math.P
 function polyArea(f) { return Math.max(0, ringArea(f.rings[0]) - f.rings.slice(1).reduce((a, r) => a + ringArea(r), 0)); }
 function fmtLen(m) { return m >= 1000 ? (m / 1000).toFixed(3) + ' km' : m.toFixed(1) + ' m'; }
 function fmtArea(a) { return `${(a / 10000).toFixed(3)} ha · ${Math.round(a).toLocaleString('en-IN')} m² · ${(a / 4046.856).toFixed(2)} acre`; }
-function saveGis() { clearTimeout(G.saveT); G.saveT = setTimeout(() => idb.put('kv', { layers: G.layers }, 'gis'), 300); }
-function saveFile(name, text, mime) {
+function saveGis() { clearTimeout(G.saveT); G.saveT = setTimeout(() => idb.put('kv', { layers: G.layers, lamta: G.lamta }, 'gis'), 300); }
+G.lamta = { visible: true, color: '#ffd54f', opacity: 100, labels: true };
+/* built-in Lamta compartments: borders only, labels when zoomed in */
+function renderLamta() {
+  if (!G.map) return;
+  if (G.lamGroup) G.map.removeLayer(G.lamGroup); G.lamGroup = null;
+  if (G.lamta.visible && lamtaReady()) G.lamGroup = lamtaLayer(G.map, { color: G.lamta.color, opacity: G.lamta.opacity / 100, fillOpacity: 0, labels: G.lamta.labels, minLabelZoom: 13, noClick: true });
+}
+function compInfo(f, ll) {
+  noTool();
+  const r0 = f.g[0][0];
+  $('#gis-panel').innerHTML = `<h3 style="margin:0;color:var(--g)">🗺 Comp. ${esc(f.c)} <span class="rolechip">${esc(f.l)}</span></h3><p class="muted" style="margin:2px 0 10px">${esc(t('gLamta'))}</p>
+    <div class="kv"><span>${esc(t('beat'))}</span><b>${esc(f.b)}</b><span>${esc(t('range'))}</span><b>${esc(f.r)}</b><span>${esc(t('gBlock'))}</span><b>${esc(f.k)}</b>
+    <span>${esc(t('gArea'))}</span><b>${fmtArea(compArea(f))}</b><span>${esc(t('gPerimeter'))}</span><b>${fmtLen(lineLen([...r0, r0[0]]))}</b>
+    ${ll ? `<span>${esc(t('gTapped'))}</span><b>${ll.lat.toFixed(6)}, ${ll.lng.toFixed(6)}</b>` : ''}</div>
+    <div class="row"><button class="btn ghost sm" onclick="zoomComp('${esc(f.c)}')">⌖ ${esc(t('gZoom'))}</button><button class="btn ghost sm" onclick="setTool('gps')">📍 ${esc(t('gGps'))}</button></div>`;
+}
+function zoomComp(no) {
+  const f = LAMTA.f.find(x => x.c === String(no).trim()); if (!f || !G.map) return toast(t('gNoComp'));
+  const b = L.latLngBounds(f.g.flatMap(pg => pg[0])); G.map.fitBounds(b, { padding: [30, 30] });
+  const hl = L.polygon(f.g, { color: '#ff1744', weight: 4, fill: false, dashArray: '8 6', interactive: false }).addTo(G.map); setTimeout(() => G.map && G.map.removeLayer(hl), 5000);
+  return f;
+}
+/* Android app (APK): save the file and open the share sheet (WhatsApp, Drive, Files…) */
+async function nativeSave(name, text) {
+  const C = window.Capacitor; if (!(window.MPP_NATIVE && C && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share)) return false;
+  try { const r = await C.Plugins.Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' }); await C.Plugins.Share.share({ title: name, files: [r.uri] }); }
+  catch (e) { if (!/cancel/i.test(String(e && e.message))) toast(String(e && e.message || e), 4000); }
+  return true;
+}
+async function saveFile(name, text, mime) {
+  if (await nativeSave(name, text)) return;
   if (window.VP_PREVIEW) return toast(t('gPreviewDl'), 4000);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -1399,10 +1608,11 @@ function zoomFeat(lid, fid) { const [l, f] = findLF(lid, fid); if (!f) return; c
 
 function openGis() { show('s-gis'); }
 ONSHOW['s-gis'] = async () => {
-  if (!G.loaded) { const s = await idb.get('kv', 'gis'); G.layers = (s && s.layers) || []; G.loaded = true; }
+  if (!G.loaded) { const s = await idb.get('kv', 'gis'); G.layers = (s && s.layers) || []; if (s && s.lamta) G.lamta = Object.assign(G.lamta, s.lamta); G.loaded = true; }
   G.me = G.acc = G.tmp = G.profMk = null; G.draw = null;
   G.map = makeMap('gis-map', 'gis'); G.groups = {};
   G.map.on('click', e => { $('#gis-exp').classList.add('hide'); gisClick(e.latlng); });
+  G.lamGroup = null; renderLamta();
   G.layers.forEach(renderLayer);
   setTimeout(() => zoomTo(gisBounds()), 260);
   gisWatchStart();
@@ -1453,7 +1663,8 @@ function renderGps() {
     <span>${esc(t('gLng'))}</span><b>${c.longitude.toFixed(6)}°</b><span></span><b>${dms(c.longitude, 'E', 'W')}</b>
     <span>${esc(t('gAcc'))}</span><b>± ${Math.round(c.accuracy)} m</b>
     <span>${esc(t('gElev'))}</span><b>${c.altitude != null ? Math.round(c.altitude) + ' m' + (c.altitudeAccuracy ? ` (± ${Math.round(c.altitudeAccuracy)} m)` : '') : '—'}</b>
-    <span>${esc(t('gTime'))}</span><b>${fmtTime(new Date(p.timestamp))}</b>`;
+    <span>${esc(t('gTime'))}</span><b>${fmtTime(new Date(p.timestamp))}</b>
+    <span>${esc(t('gComp'))}</span><b>${(cp => cp ? `${esc(cp.c)} · ${esc(cp.b)} beat · ${esc(cp.r)} range` : esc(t('gOutside')))(compAt(c.latitude, c.longitude))}</b>`;
 }
 function gisCenter() { if (G.fix && G.map) G.map.setView([G.fix.coords.latitude, G.fix.coords.longitude], Math.max(G.map.getZoom(), 16)); }
 async function copyGps() {
@@ -1506,6 +1717,7 @@ function gisClick(ll) {
   const p = [+ll.lat.toFixed(6), +ll.lng.toFixed(6), null];
   if (G.draw) { G.draw.pts.push(p); redrawTmp(); drawPanel(); }
   else if (G.tool === 'point') pendPoint(p);
+  else if (G.lamta.visible) { const f = compAt(ll.lat, ll.lng); if (f) compInfo(f, ll); }
 }
 function addGpsVertex() {
   if (!G.fix) return toast(t('waitingGps'));
@@ -1684,8 +1896,14 @@ function closeLayers() { $('#gis-lyr').classList.remove('on'); }
 const FICON = { Point: '📌', LineString: '〰️', Polygon: '⬠' };
 function renderLayers() {
   const box = $('#gis-lyr-list');
-  if (!G.layers.length) { box.innerHTML = `<p class="muted">${esc(t('gNoLayers'))}</p>`; return; }
-  box.innerHTML = G.layers.map(l => `<div class="lyr" data-l="${l.id}">
+  const lm = G.lamta, bi = lamtaReady() ? `<div class="lyr" data-builtin="1" style="border-color:#c9a227">
+    <div class="lh"><span class="mini" style="display:grid;place-items:center;background:#fff7d6">🗺</span><input type="checkbox" data-a="bvis" ${lm.visible ? 'checked' : ''} aria-label="show">
+      <input type="text" value="${esc(t('gLamta'))}" readonly aria-label="layer"><input type="color" data-a="bcolor" value="${esc(lm.color)}" aria-label="colour"><button class="mini" data-a="bzoom" aria-label="zoom">⌖</button></div>
+    <div class="lo">${esc(t('gOpacity'))} <input type="range" min="0" max="100" step="5" data-a="bop" value="${lm.opacity}"><b data-bop>${lm.opacity}%</b></div>
+    <div class="lo" style="padding-top:0"><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:500;color:var(--mu);font-size:13px"><input type="checkbox" data-a="blbl" ${lm.labels ? 'checked' : ''}> ${esc(t('gCompNos'))}</label><span>· ${LAMTA.f.length} ${esc(t('gComps'))}</span></div>
+    <div class="lo" style="padding-top:0"><input data-a="bfind" placeholder="${esc(t('gFindComp'))}" inputmode="numeric" style="flex:1;padding:8px 10px"><button class="mini" data-a="bgo">→</button></div></div>` : '';
+  if (!G.layers.length) { box.innerHTML = bi + `<p class="muted">${esc(t('gNoLayers'))}</p>`; return; }
+  box.innerHTML = bi + G.layers.map(l => `<div class="lyr" data-l="${l.id}">
     <div class="lh"><button class="mini" data-a="open" aria-label="expand">${l.open ? '▾' : '▸'}</button><input type="checkbox" data-a="vis" ${l.visible !== false ? 'checked' : ''} aria-label="show">
       <input type="text" data-a="name" value="${esc(l.name)}" aria-label="layer name"><input type="color" data-a="color" value="${esc(l.color)}" aria-label="colour">
       <button class="mini" data-a="zoom" aria-label="zoom">⌖</button><button class="mini red" data-a="del" aria-label="delete">✕</button></div>
@@ -1697,6 +1915,17 @@ function renderLayers() {
 }
 (() => {
   const box = $('#gis-lyr-list');
+  const isB = e => !!e.target.closest('[data-builtin]');
+  const goFind = () => { const v = ($('[data-a=bfind]', box) || {}).value || ''; const f = v.trim() && LAMTA.f.find(x => x.c === v.trim()); if (!f) return toast(t('gNoComp')); closeLayers(); if (!G.lamta.visible) { G.lamta.visible = true; renderLamta(); saveGis(); } zoomComp(f.c); compInfo(f); };
+  box.addEventListener('input', e => { if (!isB(e)) return; const a = e.target.dataset.a;
+    if (a === 'bop') { G.lamta.opacity = +e.target.value; $('[data-bop]', box).textContent = G.lamta.opacity + '%'; renderLamta(); saveGis(); }
+    if (a === 'bcolor') { G.lamta.color = e.target.value; renderLamta(); saveGis(); } });
+  box.addEventListener('change', e => { if (!isB(e)) return; const a = e.target.dataset.a;
+    if (a === 'bvis') { G.lamta.visible = e.target.checked; renderLamta(); saveGis(); }
+    if (a === 'blbl') { G.lamta.labels = e.target.checked; renderLamta(); saveGis(); } });
+  box.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.a === 'bfind') goFind(); });
+  box.addEventListener('click', e => { if (!isB(e)) return; const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'bzoom') { closeLayers(); zoomTo(lamtaBounds()); } if (b.dataset.a === 'bgo') goFind(); });
   const ctx = e => { const ld = e.target.closest('[data-l]'); if (!ld) return []; const l = G.layers.find(x => x.id === ld.dataset.l); const fd = e.target.closest('[data-f]'); return [l, fd && l.features.find(x => x.id === fd.dataset.f), ld]; };
   box.addEventListener('input', e => {
     const a = e.target.dataset.a, [l, f, ld] = ctx(e); if (!l) return;
@@ -1724,7 +1953,7 @@ function renderLayers() {
 /* ---- Export (drop-down menu) ---- */
 function toggleExport() { const m = $('#gis-exp'); if (!m.classList.contains('hide')) return m.classList.add('hide'); renderExport(); m.classList.remove('hide'); }
 function renderExport() {
-  const opts = [['all', t('gExpAll')], ['visible', t('gExpVisible')], ...G.layers.map(l => [l.id, `${l.name} (${l.features.length})`])];
+  const opts = [['all', t('gExpAll')], ['visible', t('gExpVisible')], ...(lamtaReady() ? [['lamta', `${t('gLamta')} (${LAMTA.f.length})`]] : []), ...G.layers.map(l => [l.id, `${l.name} (${l.features.length})`])];
   if (!opts.some(o => o[0] === G.pick)) G.pick = 'all';
   $('#gis-exp').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${esc(t('gExport'))}</b><button class="mini" onclick="$('#gis-exp').classList.add('hide')">✕</button></div>
     <label style="margin-top:10px">${esc(t('gFormat'))}</label><span class="pill"><button data-fmt="kml" class="${G.fmt === 'kml' ? 'on' : ''}">KML</button><button data-fmt="geojson" class="${G.fmt === 'geojson' ? 'on' : ''}">GeoJSON</button></span>
@@ -1734,9 +1963,14 @@ function renderExport() {
   $$('#gis-exp [data-fmt]').forEach(b => b.onclick = () => { G.fmt = b.dataset.fmt; renderExport(); });
   $$('#gis-exp input[name=gx]').forEach(r => r.onchange = () => { G.pick = r.value; });
 }
+function lamtaAsLayer() {
+  return { id: 'lamta', name: 'Lamta Project compartments', color: G.lamta.color, opacity: G.lamta.opacity, visible: true,
+    features: LAMTA.f.flatMap((f, i) => f.g.map((pg, j) => ({ id: `c${i}_${j}`, name: f.c, type: 'Polygon', rings: pg, visible: true }))) };
+}
 function exportLayers() {
   if (G.pick === 'all') return G.layers;
-  if (G.pick === 'visible') return G.layers.filter(l => l.visible !== false).map(l => Object.assign({}, l, { features: l.features.filter(f => f.visible !== false) }));
+  if (G.pick === 'lamta') return lamtaReady() ? [lamtaAsLayer()] : [];
+  if (G.pick === 'visible') return [...(G.lamta.visible && lamtaReady() ? [lamtaAsLayer()] : []), ...G.layers.filter(l => l.visible !== false).map(l => Object.assign({}, l, { features: l.features.filter(f => f.visible !== false) }))];
   return G.layers.filter(l => l.id === G.pick);
 }
 function kmlColor(hex, op) { const a = Math.round(Math.max(0, Math.min(1, op)) * 255).toString(16).padStart(2, '0'); return a + hex.slice(5, 7) + hex.slice(3, 5) + hex.slice(1, 3); }
@@ -1772,7 +2006,7 @@ function toGeoJSON(ls) {
 }
 async function doExport(dest) {
   const ls = exportLayers().filter(l => l.features.length); if (!ls.length) return toast(t('gNothing'));
-  const title = G.pick === 'all' ? 'All layers' : G.pick === 'visible' ? 'Visible layers' : ls[0].name;
+  const title = G.pick === 'all' ? 'My layers' : G.pick === 'visible' ? 'Visible layers' : ls[0].name;
   const content = G.fmt === 'kml' ? toKml(ls, title) : JSON.stringify(toGeoJSON(ls), null, 1);
   $('#gis-exp').classList.add('hide');
   if (dest === 'phone') return saveFile(`${title}_${isoDay(new Date())}`.replace(/[^\wऀ-ॿ-]+/g, '_') + (G.fmt === 'kml' ? '.kml' : '.geojson'), content, G.fmt === 'kml' ? 'application/vnd.google-earth.kml+xml' : 'application/geo+json');
@@ -1803,7 +2037,7 @@ async function logout() {
 }
 
 /* ---------------- start ---------------- */
-try { if (!window.VP_PREVIEW && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+try { if (!window.VP_PREVIEW && !window.MPP_NATIVE && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
 applyI18n();
 (async () => {
   if (!CONFIG.API_URL) CONFIG.API_URL = await readConfigText();   // tolerate curly quotes / typos in config.js

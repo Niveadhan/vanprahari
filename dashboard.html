@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1b4d2e">
-<title>Van Prahari — Dashboard</title>
+<title>MP-Patrol — Dashboard</title>
 <link rel="icon" href="icons/icon-192.png">
 <style>
 .viz-root{color-scheme:light;
@@ -16,7 +16,7 @@
 html,body{margin:0;background:var(--page);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
 button,input,select{font:inherit;color:inherit}
 a{color:var(--brand-2)}
-.hdr{background:var(--brand);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;position:sticky;top:0;z-index:50}
+.hdr{background:#1c3726;color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;position:sticky;top:0;z-index:50}
 .hdr img{width:34px;height:34px;border-radius:9px}
 .hdr h1{font-size:17px;margin:0;flex:1;font-weight:650}
 .hdr .who{font-size:13px;opacity:.9;text-align:right}
@@ -119,12 +119,12 @@ tr.click{cursor:pointer}
 </style>
 </head>
 <body class="viz-root">
-<header class="hdr"><img src="icons/icon-192.png" alt=""><h1>Van Prahari — Dashboard <span id="scopeT" class="small" style="opacity:.8"></span></h1><div class="who" id="who"></div><button id="outB" class="hide" onclick="logout()">Logout</button></header>
+<header class="hdr"><img src="icons/icon-192.png" alt=""><h1>MP-Patrol — Dashboard <span id="scopeT" class="small" style="opacity:.8"></span></h1><div class="who" id="who"></div><button id="outB" class="hide" onclick="logout()">Logout</button></header>
 
 <section id="loginV" class="login hide">
   <div class="card">
     <h2>Officer login</h2>
-    <p class="sub">Use your Van Prahari Employee ID / mobile and password. For Range Officer (own range), SDO and DFO (all staff) and Admin (all staff + editing).</p>
+    <p class="sub">Use your MP-Patrol Employee ID / mobile and password. For Range Officer (own range), SDO and DFO (all staff) and Admin (all staff + editing).</p>
     <div id="demoNote" class="banner hide">Demo mode: backend not connected (config.js is empty). Password <b>demo</b>. ID decides the role: <b>ro</b>… Range Officer, <b>sdo</b>…, <b>dfo</b>…, <b>admin</b>… (admin can edit).</div>
     <label class="small muted">Employee ID or mobile</label><input id="lgId" autocomplete="username">
     <label class="small muted">Password</label><input id="lgPw" type="password" autocomplete="current-password">
@@ -186,6 +186,10 @@ function busy(on) { $('#busy').style.display = on ? 'flex' : 'none'; }
 const COLORS = { patrol: 'var(--series-1)', inspection: 'var(--series-2)', works: 'var(--series-3)', photo: 'var(--series-4)', obs: 'var(--series-5)' };
 const ISSUE_OBS = ['Illegal felling', 'Encroachment', 'Illegal mining', 'Poaching / snare / trap', 'Fire', 'Illegal grazing', 'Carcass', 'Human–wildlife conflict'];
 const BAD_STATUS = ['Found', 'Damaged', 'Missing', 'Not done'];
+const ENT_BAD = s => /^(found|damaged|missing|shifted)$/i.test(String(s || '').trim());
+/* an item is an issue if any entry is bad (new format) or its status is bad (old format) */
+const itemBad = i => (i.entries && i.entries.length) ? i.entries.some(e => ENT_BAD(e.status)) : (BAD_STATUS.includes(i.status) || /^Found/.test(i.status || ''));
+const itemPhotos = i => (i.photos || []).concat(...(i.entries || []).map(e => e.photos));
 const INS_LABEL = { patrol: 'Patrol', katai: 'Avaidh Katai (illegal felling)', atikraman: 'Avaidh Atikraman (encroachment)', mining: 'Avaidh Mining (illegal mining)', munara: 'Munara (boundary pillar)' };
 
 let session = (() => { try { return JSON.parse(localStorage.getItem('vp_dash') || 'null'); } catch (e) { return null; } })();
@@ -231,7 +235,7 @@ async function load() {
     S.raw = r.data; S.raw.gis = S.raw.gis || []; S.from = r.from; S.to = r.to; if (!S.attDay || S.attDay < r.from || S.attDay > r.to) S.attDay = r.to;
     S.canEdit = !!(r.me && r.me.canEdit); S.me = r.me || {}; indexRecs();
     $('#scopeT').textContent = r.scope ? `· ${/range$/i.test(r.scope) ? r.scope : r.scope + ' Range'} only` : '';
-    $('#genAt').textContent = `Data as of ${new Date(r.generatedAt).toLocaleString('en-IN', { timeZone: IST })} IST. Sources: Van Prahari – Data sheet and Drive folders.`;
+    $('#genAt').textContent = `Data as of ${new Date(r.generatedAt).toLocaleString('en-IN', { timeZone: IST })} IST. Sources: MP-Patrol data sheet and Drive folders.`;
     fillFilters(); render();
   } catch (e) { if (e.code === 'AUTH' || e.code === 'ROLE') { toast(e.message, 5000); logout(); } else toast(e.message, 5000); }
   finally { busy(false); }
@@ -266,13 +270,16 @@ function attIndex(d) {
 }
 
 function attCode(list) {
-  if (list.some(x => x.atHQ !== 'No')) return 'P';
-  return list.some(x => /official/i.test(x.outReason)) ? 'O' : 'L';
+  const pres = list.filter(x => !/^leave$/i.test(x.type) && x.atHQ !== 'Leave');
+  if (!pres.length) return 'L';
+  if (pres.some(x => x.atHQ !== 'No')) return 'P';
+  return pres.some(x => /official/i.test(x.outReason)) ? 'O' : 'L';
 }
 const onDuty = c => c === 'P' || c === 'O';
 const ST_HTML = { P: '<span class="st good">At HQ / present</span>', O: '<span class="st warn">Out of HQ – official work</span>', L: '<span class="st leave">Leave</span>', A: '<span class="st bad">Absent</span>' };
 function hqCell(a) {
   if (!a) return '';
+  if (/^leave$/i.test(a.type) || a.atHQ === 'Leave') return `<span class="st leave">On leave</span>${a.outRemarks ? `<div class="small muted">${esc(a.outRemarks)}</div>` : ''}`;
   if (a.atHQ === 'Yes') return `<span class="st good">✓ At HQ</span><div class="small muted">${esc(a.hqName)}${a.hqDist != null ? ' · ' + fmtDistD(a.hqDist) : ''}</div>`;
   if (a.atHQ === 'No') return `<span class="st ${/leave/i.test(a.outReason) ? 'leave' : 'warn'}">⚠ Out of HQ · ${esc(a.outReason || '—')}</span><div class="small muted">${a.hqDist != null ? fmtDistD(a.hqDist) + ' from ' : ''}${esc(a.hqName)}${a.outRemarks ? ' — ' + esc(a.outRemarks) : ''}</div>`;
   return `<span class="st mute">${esc(a.atHQ || 'HQ not checked')}</span>`;
@@ -327,7 +334,10 @@ function rOverview(d) {
 function kpi(l, v, s) { return `<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`; }
 function issueList(d) {
   const out = [];
-  d.inspections.forEach(x => x.items.forEach(i => { if (BAD_STATUS.includes(i.status)) out.push({ day: x.day, beat: x.beat, name: x.name, src: 'Beat inspection', issue: `${INS_LABEL[i.key] || i.label}: ${i.status}`, detail: [i.qty && 'Qty ' + i.qty, i.remarks].filter(Boolean).join(' · '), photos: i.photos }); }));
+  d.inspections.forEach(x => x.items.forEach(i => {
+    if (i.entries && i.entries.length) i.entries.forEach(e => { if (ENT_BAD(e.status)) out.push({ day: x.day, beat: x.beat, name: x.name, src: 'Beat inspection', issue: `${(INS_LABEL[i.key] || i.label).split(' (')[0]} #${e.no}: ${e.status}`, detail: [e.details, e.comp && 'Comp. ' + e.comp, e.remarks, e.lat != null ? `GPS ${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}` : ''].filter(Boolean).join(' · '), photos: e.photos }); });
+    else if (itemBad(i)) out.push({ day: x.day, beat: x.beat, name: x.name, src: 'Beat inspection', issue: `${INS_LABEL[i.key] || i.label}: ${i.status}`, detail: [i.qty && 'Qty ' + i.qty, i.remarks].filter(Boolean).join(' · '), photos: i.photos });
+  }));
   d.observations.forEach(o => { if (ISSUE_OBS.includes(o.category)) out.push({ day: o.day, beat: o.beat, name: o.name, src: 'Patrol', issue: o.category, detail: [o.detail, o.count && 'Count ' + o.count, o.remarks].filter(Boolean).join(' · '), photos: o.photos }); });
   return out.sort((a, b) => b.day.localeCompare(a.day));
 }
@@ -438,6 +448,7 @@ function rPatrols(d) {
   table('#tOC', 'oc', [{ k: 'c', l: 'Category', h: r => ISSUE_OBS.includes(r.c) ? `<span class="st bad">${esc(r.c)}</span>` : esc(r.c) }, { k: 'n', l: 'Count', num: 1 }], Object.entries(oc).map(([c, n]) => ({ c, n })), { sort: 'n', empty: 'No observations' });
   table('#tP', 'p', [{ k: 'day', l: 'Date', f: r => dShort(r.day) }, { k: 'start', l: 'Start', f: r => timeIST(r.start) }, { k: 'name', l: 'Employee' }, { k: 'beat', l: 'Beat' }, { k: 'type', l: 'Type' }, { k: 'team', l: 'Team' },
     { k: 'km', l: 'Km', num: 1, f: r => fmtN(r.km, 2) }, { k: 'minutes', l: 'Min', num: 1 }, { k: 'obs', l: 'Obs.', num: 1 },
+    { k: 'selfie', l: 'Start selfie', nosort: 1, h: r => (r.startPhotos || []).length ? `${strip(r.startPhotos, 1)}<div class="small muted">${esc(r.selfie)}</div>` : '' },
     { k: 'kml', l: 'Track', nosort: 1, h: r => `${r.kml ? `<a href="${esc(r.kml)}" target="_blank">KML</a>` : ''} ${r.folder ? `· <a href="${esc(r.folder)}" target="_blank">Folder</a>` : ''}${S.canEdit ? `<div>${editBtns(r.id)}</div>` : ''}` }], d.patrols, { sort: 'day' });
 }
 function csvPatrols() { csv(D().patrols.map(p => ({ Date: p.day, Start: timeIST(p.start), End: timeIST(p.end), EmpID: p.empId, Name: p.name, Range: p.range, Circle: p.circle, Beat: p.beat, Type: p.type, Team: p.team, Purpose: p.purpose, Km: p.km, Minutes: p.minutes, Observations: p.obs, KML: p.kml, Folder: p.folder })), `patrols_${S.from}_${S.to}`); }
@@ -446,14 +457,17 @@ function csvPatrols() { csv(D().patrols.map(p => ({ Date: p.day, Start: timeIST(
 function rInspections(d) {
   const keys = ['patrol', 'katai', 'atikraman', 'mining', 'munara'];
   const done = new Set(d.inspections.map(x => x.beat)); const beats = [...new Set(d.users.map(u => u.beat))];
-  $('#view').innerHTML = `<div class="kpis">${kpi('Inspections', d.inspections.length, '')}${kpi('Beats inspected', done.size + ' / ' + beats.length, beats.filter(b => !done.has(b)).length + ' beats not inspected')}${keys.slice(1).map(k => kpi(INS_LABEL[k].split(' (')[0], d.inspections.filter(x => BAD_STATUS.includes((x.items.find(i => i.key === k) || {}).status)).length, k === 'munara' ? 'damaged / missing' : 'found')).join('')}</div>
-  <div class="card"><div class="right" style="justify-content:space-between"><h2>Inspection reports</h2><button class="btn ghost" onclick="csvIns()">⬇ CSV</button></div><div class="tbl" id="tI"></div></div>
+  $('#view').innerHTML = `<div class="kpis">${kpi('Inspections', d.inspections.length, '')}${kpi('Beats inspected', done.size + ' / ' + beats.length, beats.filter(b => !done.has(b)).length + ' beats not inspected')}${keys.slice(1).map(k => { const its = d.inspections.map(x => x.items.find(i => i.key === k) || {}); const n = its.reduce((a, i) => a + ((i.entries && i.entries.length) ? i.entries.filter(e => ENT_BAD(e.status)).length : (itemBad(i) ? 1 : 0)), 0);
+    const chk = its.reduce((a, i) => a + ((i.entries || []).length), 0); return kpi(INS_LABEL[k].split(' (')[0], n, k === 'munara' ? `damaged / missing / shifted · ${chk} checked` : 'cases found (each with GPS photo)'); }).join('')}</div>
+  <div class="card"><div class="right" style="justify-content:space-between"><h2>Inspection reports</h2><div><button class="btn ghost" onclick="csvIns()">⬇ CSV (summary)</button> <button class="btn ghost" onclick="csvInsEntries()">⬇ CSV (each stump / munara)</button></div></div><div class="tbl" id="tI"></div></div>
   <div class="card"><h2>Beats with no inspection in this period</h2>${beats.filter(b => !done.has(b)).sort().map(b => `<span class="st warn" style="margin:0 6px 6px 0">${esc(b)}</span>`).join('') || '<span class="st good">All beats inspected</span>'}</div>`;
-  const stCls = s => BAD_STATUS.includes(s) ? 'bad' : s ? 'good' : 'mute';
+  const stCls = i => itemBad(i) ? 'bad' : i.status ? 'good' : 'mute';
   table('#tI', 'ins', [{ k: 'day', l: 'Date', f: r => dShort(r.day) }, { k: 'beat', l: 'Beat', h: r => `${esc(r.beat)}<div class="small muted">${esc(r.circle)}</div>` }, { k: 'name', l: 'Inspected by' },
-    ...keys.map(k => ({ k: 'i_' + k, l: INS_LABEL[k].split(' (')[0], nosort: 1, h: r => { const i = r.items.find(x => x.key === k) || {}; return `<span class="st ${stCls(i.status)}">${esc(i.status || '—')}</span>${i.qty ? `<div class="small muted">${esc(i.qty)}</div>` : ''}<div class="strip" style="margin-top:4px">${strip(i.photos || [], 1)}</div>`; } })),
+    ...keys.map(k => ({ k: 'i_' + k, l: INS_LABEL[k].split(' (')[0], nosort: 1, h: r => { const i = r.items.find(x => x.key === k) || {}; const en = i.entries || [];
+      return `<span class="st ${stCls(i)}">${esc(i.status || '—')}</span>${i.qty && !en.length ? `<div class="small muted">${esc(i.qty)}</div>` : ''}${en.length ? `<div class="small muted">${en.map(e => `#${esc(e.no)} ${esc(e.status)}${e.comp ? ' (C ' + esc(e.comp) + ')' : ''}`).slice(0, 4).join('<br>')}${en.length > 4 ? '<br>…' : ''}</div>` : ''}<div class="strip" style="margin-top:4px">${strip(itemPhotos(i), 2)}</div>`; } })),
     { k: 'remarks', l: 'Remarks' }, { k: 'folder', l: '', nosort: 1, h: r => (r.folder ? `<a href="${esc(r.folder)}" target="_blank">Folder</a>` : '') + (S.canEdit ? `<div>${editBtns(r.id)}</div>` : '') }], d.inspections, { sort: 'day' });
 }
+function csvInsEntries() { const rows = []; D().inspections.forEach(x => x.items.forEach(i => (i.entries || []).forEach(e => rows.push({ Date: x.day, EmpID: x.empId, Name: x.name, Range: x.range, Circle: x.circle, Beat: x.beat, Item: (INS_LABEL[i.key] || i.label), No: e.no, Status: e.status, Details: e.details, Quantity: e.qty, Remarks: e.remarks, Compartment: e.comp, Latitude: e.lat, Longitude: e.lng, Photos: e.photos.map(driveUrl).join(' ') })))); csv(rows, `inspection_entries_${S.from}_${S.to}`); }
 function csvIns() { csv(D().inspections.map(x => { const o = { Date: x.day, EmpID: x.empId, Name: x.name, Range: x.range, Circle: x.circle, Beat: x.beat }; x.items.forEach(i => { o[i.label + '_Status'] = i.status; o[i.label + '_Qty'] = i.qty; o[i.label + '_Remarks'] = i.remarks; }); o.Remarks = x.remarks; o.Folder = x.folder; return o; }), `inspections_${S.from}_${S.to}`); }
 
 /* ---------- works & photos gallery ---------- */
@@ -461,7 +475,11 @@ function albums(d) {
   const A = [];
   d.works.forEach(x => A.push({ g: 'Daily works', c: x.workType || 'Other', day: x.day, t: x.time, x, title: x.workName || x.workType, meta: [x.compartment && 'Comp. ' + x.compartment, x.qty && `${x.qty} ${x.unit}`, x.labour && x.labour + ' labourers', x.remarks].filter(Boolean).join(' · '), ph: x.photos }));
   d.photos.forEach(x => A.push({ g: 'Photo uploads', c: x.category || 'Other', day: x.day, t: x.time, x, title: x.subject || x.category, meta: [x.compartment && 'Comp. ' + x.compartment, x.remarks].filter(Boolean).join(' · '), ph: x.photos, folder: x.folder }));
-  d.inspections.forEach(x => x.items.forEach(i => A.push({ g: 'Beat inspection', c: INS_LABEL[i.key] || i.label, day: x.day, t: x.time, x, title: i.status, meta: [i.qty, i.remarks].filter(Boolean).join(' · '), ph: i.photos, folder: x.folder, bad: BAD_STATUS.includes(i.status) })));
+  d.inspections.forEach(x => x.items.forEach(i => {
+    if ((i.photos || []).length) A.push({ g: 'Beat inspection', c: INS_LABEL[i.key] || i.label, day: x.day, t: x.time, x, title: i.status, meta: [i.qty, i.remarks].filter(Boolean).join(' · '), ph: i.photos, folder: x.folder, bad: !(i.entries || []).length && itemBad(i) });
+    (i.entries || []).forEach(e => A.push({ g: 'Beat inspection', c: INS_LABEL[i.key] || i.label, day: x.day, t: e.time || x.time, x: Object.assign({}, x, { id: e.id }), title: `#${e.no} · ${e.status}`, meta: [e.details, e.comp && 'Comp. ' + e.comp, e.lat != null ? `GPS ${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}` : '', e.remarks].filter(Boolean).join(' · '), ph: e.photos, folder: x.folder, bad: ENT_BAD(e.status) }));
+  }));
+  d.patrols.forEach(x => { if ((x.startPhotos || []).length) A.push({ g: 'Patrol observations', c: 'Patrol start selfies', day: x.day, t: x.start, x, title: `${x.selfie || 'Selfie'} — ${x.type}`, meta: [x.team, x.km != null ? x.km + ' km' : ''].filter(Boolean).join(' · '), ph: x.startPhotos, folder: x.folder }); });
   d.observations.forEach(x => A.push({ g: 'Patrol observations', c: x.category, day: x.day, t: x.time, x, title: x.detail || x.category, meta: [x.count && 'Count ' + x.count, x.remarks].filter(Boolean).join(' · '), ph: x.photos, bad: ISSUE_OBS.includes(x.category) }));
   d.attendance.forEach(x => A.push({ g: 'Attendance', c: x.type || 'Attendance', day: x.day, t: x.time, x, title: x.type, meta: x.teep, ph: x.photos }));
   return A.filter(a => a.ph.length);
@@ -561,12 +579,16 @@ function indexRecs() {
   REC.clear(); const r = S.raw;
   r.attendance.forEach(x => REC.set(x.id, { kind: 'attendance', x })); r.patrols.forEach(x => REC.set(x.id, { kind: 'patrol', x }));
   r.observations.forEach(x => REC.set(x.id, { kind: 'observation', x })); r.inspections.forEach(x => REC.set(x.id, { kind: 'inspection', x }));
+  r.inspections.forEach(x => x.items.forEach(i => (i.entries || []).forEach(e => REC.set(e.id, { kind: 'insentry', x: Object.assign({}, x, { id: e.id }), e, item: i }))));
   r.works.forEach(x => REC.set(x.id, { kind: 'works', x })); r.photos.forEach(x => REC.set(x.id, { kind: 'photo', x })); (r.gis || []).forEach(x => REC.set(x.id, { kind: 'gis', x }));
 }
 function editBtns(id, label) { if (!S.canEdit || !id || !REC.has(id)) return ''; return `<button class="eb" onclick="event.stopPropagation();editRec('${esc(id)}')">✎ ${label ? esc(label) : 'Edit'}</button><button class="eb del" onclick="event.stopPropagation();delRec('${esc(id)}')">🗑</button>`; }
-const SHEET_OF = { attendance: 'Attendance', patrol: 'Patrols', observation: 'PatrolObservations', inspection: 'BeatInspections', works: 'DailyWorks', photo: 'Photos', gis: 'GIS' };
+const SHEET_OF = { insentry: 'InspectionEntries', attendance: 'Attendance', patrol: 'Patrols', observation: 'PatrolObservations', inspection: 'BeatInspections', works: 'DailyWorks', photo: 'Photos', gis: 'GIS' };
 const LOC_F = x => [['Range', 'Range', x.range], ['Circle', 'Circle', x.circle], ['Beat', 'Beat', x.beat]];
-function editDefs(kind, x) {
+function editDefs(kind, x, rr) {
+  if (kind === 'insentry') { const e = rr.e, mun = rr.item.key === 'munara';
+    return [['§', `${INS_LABEL[rr.item.key] || rr.item.label} #${e.no}`], ['No', mun ? 'Munara no.' : 'Entry no.', e.no], ['Status', 'Status', e.status, mun ? ['Intact', 'Damaged', 'Missing', 'Shifted'] : ['Found']],
+      ['Details', 'Details', e.details], ['Quantity', 'Quantity', e.qty], ['Remarks', 'Remarks', e.remarks]]; }
   if (kind === 'attendance') return [['AttendanceType', 'Attendance type', x.type, ['Check-in (arrival)', 'Check-out (departure)', 'On field duty']], ['AtHQ', 'At HQ?', x.atHQ, ['Yes', 'No', 'HQ not set', 'Unknown']],
     ['OutReason', 'Reason if outside HQ', x.outReason, ['', 'Official work', 'Leave']], ['OutRemarks', 'Remarks (outside HQ)', x.outRemarks], ['Teep', 'Teep', x.teep], ...LOC_F(x)];
   if (kind === 'patrol') return [['PatrolType', 'Patrol type', x.type, ['Foot patrol', 'Vehicle patrol', 'Night patrol', 'Joint patrol', 'Special patrol']], ['Team', 'Team', x.team], ['Purpose', 'Purpose', x.purpose],
@@ -583,9 +605,9 @@ function editDefs(kind, x) {
   if (kind === 'gis') return [['Title', 'Title', x.title]];
   return [];
 }
-const KIND_NAME = { attendance: 'Attendance', patrol: 'Patrol', observation: 'Patrol observation', inspection: 'Beat inspection', works: 'Daily work', photo: 'Photo upload', gis: 'GIS file' };
+const KIND_NAME = { insentry: 'Inspection entry', attendance: 'Attendance', patrol: 'Patrol', observation: 'Patrol observation', inspection: 'Beat inspection', works: 'Daily work', photo: 'Photo upload', gis: 'GIS file' };
 function editRec(id) {
-  const r = REC.get(id); if (!r) return; const defs = editDefs(r.kind, r.x);
+  const r = REC.get(id); if (!r) return; const defs = editDefs(r.kind, r.x, r);
   $('#edBox').innerHTML = `<h3>Edit ${KIND_NAME[r.kind]}</h3><p class="sub">${esc(r.x.name)} · ${dLong(r.x.day)} · every change is recorded in the AuditLog tab</p>
     <div class="grid">${defs.map(([k, l, v, opts]) => k === '§' ? `<div class="sec">${esc(l)}</div>` : `<div><label>${esc(l)}</label>${opts ? `<select data-k="${esc(k)}">${(opts.includes(v ?? '') ? opts : [v ?? '', ...opts]).map(o => `<option ${String(o) === String(v ?? '') ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input data-k="${esc(k)}" value="${esc(v ?? '')}">`}</div>`).join('')}</div>
     <div class="right" style="margin-top:14px"><button class="btn ghost" onclick="closeEd()">Cancel</button><button class="btn" id="ed-save">Save changes</button></div>`;
@@ -657,6 +679,8 @@ function csv(rows, name) {
   const keys = [...new Set(rows.flatMap(r => Object.keys(r)))];
   const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const txt = '﻿' + [keys.join(','), ...rows.map(r => keys.map(k => q(r[k])).join(','))].join('\n');
+  const C = window.Capacitor;
+  if (window.MPP_NATIVE && C && C.Plugins && C.Plugins.Filesystem && C.Plugins.Share) { C.Plugins.Filesystem.writeFile({ path: name + '.csv', data: txt, directory: 'CACHE', encoding: 'utf8' }).then(r => C.Plugins.Share.share({ title: name, files: [r.uri] })).catch(e => { if (!/cancel/i.test(String(e && e.message))) toast(String(e && e.message || e)); }); return; }
   if (window.VP_PREVIEW) return toast('CSV download works on the real website (downloads are blocked in this preview).', 4000);
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -745,6 +769,8 @@ function demoApi(action, b) {
   if (action === 'adminUpdate' || action === 'adminDelete') {
     if (role !== 'admin') throw new Error('Only Admin can edit data.');
     for (const key in DEMO_ST.data) { const d = DEMO_ST.data[key].data;
+      d.inspections.forEach(x => x.items.forEach(i => { const k = (i.entries || []).findIndex(e => e.id === b.id); if (k < 0) return;
+        if (action === 'adminDelete') i.entries.splice(k, 1); else { const e = i.entries[k]; Object.entries(b.changes).forEach(([f, v]) => { const m = { No: 'no', Status: 'status', Details: 'details', Quantity: 'qty', Remarks: 'remarks' }[f]; if (m) e[m] = v; }); } }));
       for (const arr of ['attendance', 'patrols', 'observations', 'inspections', 'works', 'photos', 'gis']) { const i = d[arr].findIndex(x => x.id === b.id); if (i < 0) continue;
         if (action === 'adminDelete') { d[arr].splice(i, 1); continue; }
         const x = d[arr][i]; Object.entries(b.changes).forEach(([k, v]) => { const m = k.match(/^(\w+)_(Status|Qty|Remarks)$/); if (m && x.items) { const it = x.items.find(q => q.label === m[1]); if (it) it[{ Status: 'status', Qty: 'qty', Remarks: 'remarks' }[m[2]]] = v; } else if (DEMO_REV[k]) x[DEMO_REV[k]] = (k === 'Distance_km' || k === 'Duration_min') ? +v : v; }); } }
@@ -770,16 +796,29 @@ function demoData(from, to) {
     if (new Date(day + 'T12:00:00+05:30').getDay() === 0 && R() < .7) return;
     if (R() < .84) {
       const hasHQ = s.HQLat !== '', q = R(), out = hasHQ && q < .16, leave = out && q < .05;
+      if (q > .97) { data.attendance.push({ ...base, id: nid('a'), time: at(day, 9, 0), type: 'Leave', lat: null, lng: null, elev: null, teep: `${u.name} — Leave`, photos: [], hqName: s.HQName, hqDist: null, atHQ: 'Leave', outReason: 'Leave', outRemarks: 'Casual leave' }); return; }
       const hq = { hqName: s.HQName, hqDist: hasHQ ? (out ? 900 + Math.round(R() * 6000) : Math.round(R() * 420)) : null, atHQ: hasHQ ? (out ? 'No' : 'Yes') : 'HQ not set', outReason: out ? (leave ? 'Leave' : 'Official work') : '', outRemarks: out && !leave ? ['Court case hearing, Betul', 'Fire line inspection', 'Meeting at Range office', 'Plantation site visit'][Math.floor(R() * 4)] : (leave ? 'Casual leave' : '') };
       data.attendance.push({ ...base, ...hq, id: nid('a'), time: at(day, 8 + Math.floor(R() * 2), Math.floor(R() * 59)), type: 'Check-in (arrival)', lat: 21.9 + R() / 10, lng: 77.9 + R() / 10, elev: 520 + Math.round(R() * 140), teep: `${u.name}, ${u.designation} — Check-in — ${u.beat || u.range} — ${hq.atHQ === 'Yes' ? 'At HQ' : hq.atHQ === 'No' ? 'Out of HQ: ' + hq.outReason : ''}`, photos: P('Attendance', 1) });
       if (!leave && R() < .55) data.attendance.push({ ...base, ...hq, id: nid('a'), time: at(day, 17, Math.floor(R() * 59)), type: 'Check-out (departure)', lat: 21.9 + R() / 10, lng: 77.9 + R() / 10, elev: 540, teep: `${u.name} — Check-out — ${u.beat || u.range}`, photos: P('Attendance', 1) });
       if (leave) return;
     }
     if (u.role === 'ranger') return;
-    if (R() < .45) { const id = nid('p'), ob = Math.floor(R() * 3); data.patrols.push({ ...base, id, type: R() < .8 ? 'Foot patrol' : 'Night patrol', team: 'Chowkidar Ramlal', purpose: 'Routine', start: at(day, 6, 30), end: at(day, 10, 15), minutes: 120 + Math.floor(R() * 120), km: +(3 + R() * 9).toFixed(2), points: 300, obs: ob, kml: '#', folder: '#' });
+    if (R() < .45) { const id = nid('p'), ob = Math.floor(R() * 3); data.patrols.push({ ...base, id, type: R() < .8 ? 'Foot patrol' : 'Night patrol', team: 'Chowkidar Ramlal', purpose: 'Routine', start: at(day, 6, 30), end: at(day, 10, 15), minutes: 120 + Math.floor(R() * 120), km: +(3 + R() * 9).toFixed(2), points: 300, obs: ob, kml: '#', folder: '#', selfie: R() < .5 ? 'Group selfie' : 'Single selfie', startPhotos: P('Patrol start selfie', 1) });
       for (let i = 0; i < ob; i++) { const c = OBS[Math.floor(R() * (R() < .8 ? 3 : OBS.length))]; data.observations.push({ ...base, patrolId: id, id: nid('o'), time: at(day, 7 + i, 20), category: c, detail: c.startsWith('Wild') ? ['Sambar', 'Chital', 'Gaur', 'Sloth bear'][Math.floor(R() * 4)] : c.startsWith('Indirect') ? 'Tiger pugmark' : '', count: '1', remarks: '', lat: 21.9, lng: 77.9, photos: P(c, 1) }); } }
     if (R() < .12) { const st = [['Done', 'Not done'], ['Not found', 'Found'], ['Not found', 'Found'], ['Not found', 'Found'], ['Intact', 'Damaged', 'Missing']];
-      data.inspections.push({ ...base, id: nid('i'), time: '', remarks: '', folder: '#', items: ['patrol', 'katai', 'atikraman', 'mining', 'munara'].map((key, j) => { const sv = st[j][R() < .88 ? 0 : 1 + Math.floor(R() * (st[j].length - 1))]; return { key, label: ['Patrol', 'AvaidhKatai', 'AvaidhAtikraman', 'AvaidhMining', 'Munara'][j], status: sv, qty: sv === 'Found' ? String(1 + Math.floor(R() * 5)) : '', remarks: '', photos: P(INS_LABEL[key], 1) }; }) }); }
+      const SP = ['Sagon', 'Saja', 'Bija', 'Tendu', 'Mahua'], comp = () => String(1400 + Math.floor(R() * 80));
+      const mk = (key, j) => {
+        const label = ['Patrol', 'AvaidhKatai', 'AvaidhAtikraman', 'AvaidhMining', 'Munara'][j];
+        if (key === 'patrol') return { key, label, status: R() < .9 ? 'Done' : 'Not done', qty: String((2 + R() * 6).toFixed(1)), remarks: '', photos: P('Patrol', 1), entries: [] };
+        if (key === 'munara') { const n = 2 + Math.floor(R() * 5); const en = Array.from({ length: n }, (_, k) => { const c = R() < .82 ? 'Intact' : ['Damaged', 'Missing', 'Shifted'][Math.floor(R() * 3)]; return { id: nid('e'), no: String(100 + Math.floor(R() * 300)), status: c, details: 'Condition: ' + c, qty: '', remarks: '', comp: comp(), lat: 21.9 + R() / 20, lng: 80.1 + R() / 20, time: at(day, 11, 10 + k), photos: P('Munara', 1) }; });
+          const bad = en.filter(e => e.status !== 'Intact').length; return { key, label, status: bad ? `Checked ${n}: ${bad} not intact` : `Checked ${n}: all intact`, qty: String(n), remarks: '', photos: [], entries: en }; }
+        if (R() < .8) return { key, label, status: 'Not found', qty: '', remarks: '', photos: [], entries: [] };
+        const n = 1 + Math.floor(R() * 4);
+        const en = Array.from({ length: n }, (_, k) => ({ id: nid('e'), no: String(k + 1), status: 'Found', details: key === 'katai' ? `Species: ${SP[Math.floor(R() * 5)]}, Girth (cm): ${60 + Math.floor(R() * 90)}, No. of stumps: 1` : key === 'atikraman' ? `Area (ha): ${(R() * 2).toFixed(2)}, Type: Crop / cultivation` : `Mineral: ${['Sand', 'Stone', 'Murrum'][Math.floor(R() * 3)]}, Quantity (cum): ${Math.floor(R() * 20)}`,
+          qty: '1', remarks: '', comp: comp(), lat: 21.9 + R() / 20, lng: 80.1 + R() / 20, time: at(day, 11, 30 + k), photos: P(INS_LABEL[key], 1) }));
+        return { key, label, status: `Found (${n})`, qty: String(n), remarks: '', photos: [], entries: en };
+      };
+      data.inspections.push({ ...base, id: nid('i'), time: '', remarks: '', folder: '#', items: ['patrol', 'katai', 'atikraman', 'mining', 'munara'].map(mk) }); }
     if (R() < .3) { const w = WT[Math.floor(R() * WT.length)]; data.works.push({ ...base, id: nid('w'), time: '', workType: w, workName: w === 'Construction' ? 'Check dam, nala' : 'Plantation 2024 RDF', compartment: String(400 + Math.floor(R() * 120)), qty: String(1 + Math.floor(R() * 6)), unit: w === 'Construction' ? 'nos' : 'ha', labour: String(5 + Math.floor(R() * 20)), remarks: '', photos: P(w, 1 + Math.floor(R() * 3)) }); }
     if (R() < .1) { const c = PCAT[Math.floor(R() * 3)]; data.photos.push({ ...base, id: nid('f'), time: at(day, 15, 0), category: c, subject: c === 'Samiti works' ? 'EDC meeting' : 'Site progress', compartment: '', remarks: '', folder: '#', photos: P(c, 2) }); }
     if (R() < .04) data.gis.push({ ...base, id: nid('g'), time: at(day, 16, 0), title: ['Encroachment survey', 'Fire line alignment', 'Waterhole points', 'Plantation boundary'][Math.floor(R() * 4)], format: 'KML', layers: 'My drawings', features: 1 + Math.floor(R() * 8), km: +(R() * 4).toFixed(2), ha: +(R() * 25).toFixed(2), file: '#' });

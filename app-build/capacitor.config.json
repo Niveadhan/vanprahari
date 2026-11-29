@@ -1,0 +1,7 @@
+{
+  "appId": "in.gov.mpforest.mppatrol",
+  "appName": "MP-Patrol",
+  "webDir": "www",
+  "android": { "backgroundColor": "#1c3726", "allowMixedContent": false },
+  "server": { "androidScheme": "https" }
+}

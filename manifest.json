@@ -1,18 +1,33 @@
 {
-  "name": "Van Prahari – वन प्रहरी",
-  "short_name": "Van Prahari",
-  "description": "All-in-one field app for forest staff: patrol GPS tracking, beat inspection, attendance, daily works and photo upload to Google Drive.",
+  "name": "MP-Patrol",
+  "short_name": "MP-Patrol",
+  "description": "MP-Patrol — field app for forest staff: patrol with GPS track and selfie, beat inspection, attendance with HQ check, daily works, photos and GIS tools. Data saved to Google Drive.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f4f6f3",
-  "theme_color": "#1b4d2e",
+  "background_color": "#1c3726",
+  "theme_color": "#1c3726",
   "lang": "hi",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
