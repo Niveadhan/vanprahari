@@ -19,7 +19,7 @@ done
 grep -q 'android.hardware.camera"' "$M" || sed -i 's#</manifest>#    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-feature android:name="android.hardware.location.gps" android:required="false" />\n</manifest>#' "$M"
 
 G=android/app/build.gradle
-sed -i -E "s/versionCode [0-9]+/versionCode ${RUN}/; s/versionName \"[^\"]*\"/versionName \"1.3.${RUN}\"/" "$G"
+sed -i -E "s/versionCode [0-9]+/versionCode ${RUN}/; s/versionName \"[^\"]*\"/versionName \"1.4.${RUN}\"/" "$G"
 
 # app icon (legacy icons on all Android versions) and splash screen
 RES=android/app/src/main/res
@@ -35,4 +35,4 @@ for f in $(find "$RES" -name 'splash.png'); do
   S=$(( (W < H ? W : H) * 60 / 100 ))
   convert ../icons/logo-full.jpg -resize ${S}x${S} -background '#1c3726' -gravity center -extent ${W}x${H} "$f"
 done
-echo "Prepared MP-Patrol Android project, version 1.3.${RUN}"
+echo "Prepared MP-Patrol Android project, version 1.4.${RUN}"

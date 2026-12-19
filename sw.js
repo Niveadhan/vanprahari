@@ -1,5 +1,5 @@
 /* MP-Patrol service worker — makes the app open and work without internet */
-const VER = 'mpp-v1.3.0';
+const VER = 'mpp-v1.4.0';
 const SHELL = ['./', './index.html', './manifest.json', './lamta.js', './icons/logo-full.jpg', './icons/icon-maskable-512.png', './icons/icon-192.png', './icons/icon-512.png'];
 const LIBS = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
   'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png', 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',

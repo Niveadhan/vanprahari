@@ -1,5 +1,5 @@
 /**
- * MP-PATROL (formerly Van Prahari) — Google Drive backend (Google Apps Script)   v1.3
+ * MP-PATROL (formerly Van Prahari) — Google Drive backend (Google Apps Script)   v1.4
  * ------------------------------------------------------------------
  * Stores every entry from the Van Prahari app in ONE division Google Drive:
  *   • a Google Sheet "Van Prahari – Data" (one tab per module)
@@ -45,7 +45,7 @@ const ROLE_LABEL = { beatguard: 'Beat Guard', deputy: 'Deputy Ranger', ranger: '
 function role_(u) { return ROLE_ALIAS[String(u.Role || '').trim().toLowerCase()] || 'beatguard'; }
 
 const SHEETS = {
-  Users: ['EmpID', 'Name', 'Designation', 'Mobile', 'Email', 'Range', 'Circle', 'Beat', 'Role', 'Active', 'PassHash', 'Salt', 'PasswordSetOn', 'HQName', 'HQLat', 'HQLng', 'HQRadius_m'],
+  Users: ['EmpID', 'Name', 'Designation', 'Mobile', 'Email', 'Range', 'Circle', 'Beat', 'Role', 'Active', 'PassHash', 'Salt', 'PasswordSetOn', 'HQName', 'HQLat', 'HQLng', 'HQRadius_m', 'MustChangePw'],
   Masters: ['Range', 'Circle', 'Beat'],
   Attendance: ['ClientID', 'ReceivedAt', 'PhotoTime', 'EmpID', 'Name', 'Designation', 'Range', 'Circle', 'Beat', 'AttendanceType', 'Latitude', 'Longitude', 'Elevation_m', 'Accuracy_m', 'GPSFrom', 'Teep', 'Source', 'PhotoURL',
     'HQName', 'HQDistance_m', 'AtHQ', 'OutReason', 'OutRemarks'],
@@ -119,7 +119,7 @@ function setup() {
 
 /* =================== HTTP entry points =================== */
 function doGet() {
-  return json_({ ok: true, app: 'MP-Patrol API', version: '1.3', time: new Date().toISOString() });
+  return json_({ ok: true, app: 'MP-Patrol API', version: '1.4', time: new Date().toISOString() });
 }
 function doPost(e) {
   let out;
@@ -138,6 +138,7 @@ const ACTIONS = {
   me: function (r) { const u = auth_(r.token); return { user: publicUser_(u), masters: masters_() }; },
   masters: function (r) { auth_(r.token); return { masters: masters_() }; },
   dashboard: dashboard_, photo: photo_,
+  changePassword: changePassword_, adminSetPasswords: adminSetPasswords_,
   adminUsers: adminUsers_, adminSaveUser: adminSaveUser_, adminUpdate: adminUpdate_, adminDelete: adminDelete_
 };
 
@@ -151,7 +152,7 @@ function login_(req) {
   const cache = CacheService.getScriptCache(), ck = 'lf_' + u.EmpID;
   const fails = Number(cache.get(ck) || 0);
   if (fails >= LOGIN_MAX_FAILS) throw err_('Too many wrong attempts. Try after 15 minutes or reset password with OTP.');
-  if (!u.PassHash) throw err_('Password not set yet. Tap "Set password with OTP".');
+  if (!u.PassHash) throw err_('Password not set yet. Ask your office (Admin) for your starting password.');
   if (hashPw_(pw, u.Salt) !== u.PassHash) { cache.put(ck, String(fails + 1), 900); throw err_('Wrong password'); }
   cache.remove(ck);
   const r = role_(u);
@@ -210,9 +211,48 @@ function resetPassword_(req) {
   if (hashPw_(String(req.otp || '').trim(), 'otp' + u.EmpID) !== row[1]) { sh.getRange(r, 4).setValue(Number(row[3]) + 1); throw err_('Wrong OTP'); }
   sh.deleteRow(r);
   const salt = Utilities.getUuid();
-  setCells_('Users', u._row, { PassHash: hashPw_(pw, salt), Salt: salt, PasswordSetOn: new Date() });
+  ensureHeaders_('Users');
+  setCells_('Users', u._row, { PassHash: hashPw_(pw, salt), Salt: salt, PasswordSetOn: new Date(), MustChangePw: '' });
   CacheService.getScriptCache().remove('lf_' + u.EmpID);
   return {};
+}
+/** Logged-in user changes own password (needs the current one). */
+function changePassword_(req) {
+  const u = auth_(req.token);
+  const oldPw = String(req.oldPassword || ''), pw = String(req.password || '');
+  if (pw.length < 6) throw err_('Password must be at least 6 characters');
+  if (!u.PassHash || hashPw_(oldPw, u.Salt) !== u.PassHash) throw err_('Current password is wrong');
+  if (pw === oldPw) throw err_('New password must be different from the current one');
+  const salt = Utilities.getUuid();
+  ensureHeaders_('Users');
+  setCells_('Users', u._row, { PassHash: hashPw_(pw, salt), Salt: salt, PasswordSetOn: new Date(), MustChangePw: '' });
+  return {};
+}
+/** Admin sets a starting password: one employee with a typed password, or many with generated 6-digit PINs.
+ *  The employee is asked to change it at first login. Passwords are returned once and never stored in plain text. */
+function adminSetPasswords_(req) {
+  const a = adminAuth_(req.token);
+  const ids = (req.empIds || []).map(function (x) { return String(x).trim().toUpperCase(); }).filter(String);
+  if (!ids.length) throw err_('Select at least one employee');
+  const custom = req.password ? String(req.password) : '';
+  if (custom && ids.length !== 1) throw err_('A typed password can be set for one employee at a time');
+  if (custom && custom.length < 6) throw err_('Password must be at least 6 characters');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    ensureHeaders_('Users');
+    const cache = CacheService.getScriptCache(), out = [];
+    rows_('Users').forEach(function (u) {
+      const id = String(u.EmpID).trim(); if (!id || ids.indexOf(id.toUpperCase()) < 0) return;
+      const pw = custom || String(Math.floor(100000 + Math.random() * 900000));
+      const salt = Utilities.getUuid();
+      setCells_('Users', u._row, { PassHash: hashPw_(pw, salt), Salt: salt, PasswordSetOn: new Date(), MustChangePw: 'TRUE' });
+      cache.remove('lf_' + id);
+      audit_(a, 'set password', 'Users', id, '', '', '');
+      out.push({ EmpID: id, Name: String(u.Name || ''), Designation: String(u.Designation || ''), Mobile: String(u.Mobile || ''), Password: pw });
+    });
+    if (!out.length) throw err_('Employee not found');
+    return { set: out };
+  } finally { lock.releaseLock(); }
 }
 function sendOtp_(u, otp) {
   const props = PropertiesService.getScriptProperties();
@@ -588,7 +628,7 @@ function publicUser_(u) {
   const lat = Number(u.HQLat), lng = Number(u.HQLng);
   const hasHQ = u.HQLat !== '' && u.HQLat != null && u.HQLng !== '' && u.HQLng != null && !isNaN(lat) && !isNaN(lng);
   return { empId: u.EmpID, name: u.Name, designation: u.Designation, mobile: '******' + digits_(u.Mobile).slice(-4), range: u.Range, circle: u.Circle, beat: u.Beat,
-    role: role_(u), roleLabel: ROLE_LABEL[role_(u)],
+    role: role_(u), roleLabel: ROLE_LABEL[role_(u)], mustChange: isActive_({ Active: u.MustChangePw }),
     hq: hasHQ ? { name: String(u.HQName || 'HQ'), lat: lat, lng: lng, radius: Number(u.HQRadius_m) || HQ_RADIUS_DEFAULT } : null };
 }
 function masters_() {

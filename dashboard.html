@@ -522,13 +522,13 @@ async function rStaff() {
   const noHQ = rows.filter(u => ['beatguard', 'deputy', 'ranger'].includes(u.Role) && u.Active === 'TRUE' && (u.HQLat === '' || u.HQLng === ''));
   $('#view').innerHTML = `<div class="kpis">${kpi('Employees', rows.length, rows.filter(u => u.Active === 'TRUE').length + ' active')}${kpi('HQ set', rows.length - noHQ.length, noHQ.length + ' field staff without HQ')}${kpi('Password set', rows.filter(u => u.PasswordSet).length, 'have logged in at least once')}</div>
   <div class="card"><div class="right" style="justify-content:space-between"><div><h2>Staff, roles and HQ</h2><p class="sub" style="margin:0">HQ location and radius are used for the attendance check (default 500 m)${S.staffEdit ? '' : ' · view only'}</p></div>
-    <div>${S.staffEdit ? '<button class="btn" onclick="editStaff()">＋ Add employee</button> ' : ''}<button class="btn ghost" onclick="csvStaff()">⬇ CSV</button></div></div><div class="tbl" id="tS"></div></div>`;
+    <div>${S.staffEdit ? '<button class="btn" onclick="editStaff()">＋ Add employee</button> <button class="btn ghost" onclick="pwBulk()">🔑 Set passwords</button> ' : ''}<button class="btn ghost" onclick="csvStaff()">⬇ CSV</button></div></div><div class="tbl" id="tS"></div></div>`;
   table('#tS', 'staff', [
     { k: 'Name', l: 'Employee', h: r => `<b>${esc(r.Name)}</b><div class="small muted">${esc(r.EmpID)} · ${esc(r.Designation)}</div>` },
     { k: 'Role', l: 'Role', f: r => roleName(r.Role) }, { k: 'Beat', l: 'Range / Circle / Beat', h: r => `${esc(r.Range)}<div class="small muted">${esc([r.Circle, r.Beat].filter(Boolean).join(' / '))}</div>` },
     { k: 'HQName', l: 'HQ', h: r => r.HQLat !== '' && r.HQLng !== '' ? `<b>${esc(r.HQName || 'HQ')}</b><div class="small"><a href="https://www.google.com/maps?q=${esc(r.HQLat)},${esc(r.HQLng)}" target="_blank">${esc((+r.HQLat).toFixed(5))}, ${esc((+r.HQLng).toFixed(5))}</a> · ${esc(r.HQRadius_m || 500)} m</div>` : (['beatguard', 'deputy', 'ranger'].includes(r.Role) ? '<span class="st warn">HQ not set</span>' : '') },
     { k: 'Mobile', l: 'Mobile' }, { k: 'Active', l: 'Status', h: r => r.Active === 'TRUE' ? '<span class="st good">Active</span>' : '<span class="st mute">Inactive</span>' },
-    { k: 'PasswordSet', l: 'Password', f: r => r.PasswordSet ? 'Set' : 'Not set' },
+    { k: 'PasswordSet', l: 'Password', h: r => r.PasswordSet ? 'Set' : '<span class="st warn">Not set</span>' },
     { k: 'x', l: '', nosort: 1, h: r => S.staffEdit ? `<button class="eb" onclick="editStaff('${esc(r.EmpID)}')">✎ Edit</button>` : '' }], rows, { sort: 'Name', asc: true });
 }
 function csvStaff() { csv((S.staff || []).map(u => { const o = Object.assign({}, u); o.Role = roleName(u.Role); return o; }), 'staff_hq'); }
@@ -543,7 +543,7 @@ function editStaff(id) {
   const u = id ? S.staff.find(x => x.EmpID === id) : { EmpID: '', Name: '', Designation: '', Mobile: '', Email: '', Role: 'beatguard', Range: '', Circle: '', Beat: '', Active: 'TRUE', HQName: '', HQLat: '', HQLng: '', HQRadius_m: '500' };
   const ranges = [...new Set(S.staff.map(x => x.Range).filter(Boolean))], circles = [...new Set(S.staff.map(x => x.Circle).filter(Boolean))], beats = [...new Set(S.staff.map(x => x.Beat).filter(Boolean))];
   const inp = (k, l, extra = '') => `<div><label>${l}</label><input id="su-${k}" value="${esc(u[k] ?? '')}" ${extra}></div>`;
-  $('#edBox').innerHTML = `<h3>${id ? 'Edit employee' : 'Add employee'}</h3><p class="sub">${id ? esc(u.Name) + ' · ' + esc(u.EmpID) : 'New employees set their own password with OTP on first login.'}</p>
+  $('#edBox').innerHTML = `<h3>${id ? 'Edit employee' : 'Add employee'}</h3><p class="sub">${id ? esc(u.Name) + ' · ' + esc(u.EmpID) : 'After saving, use “Set password” to give the employee a starting password.'}</p>
    <div class="grid">${inp('EmpID', 'Employee ID *', id ? 'readonly' : '')}${inp('Name', 'Name *')}${inp('Designation', 'Designation')}
     <div><label>Role *</label><select id="su-Role">${Object.entries(ROLE_NAMES).map(([k, v]) => `<option value="${k}" ${u.Role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     ${inp('Mobile', 'Mobile (for OTP)', 'inputmode="numeric"')}${inp('Email', 'Email (OTP fallback)')}
@@ -554,7 +554,7 @@ function editStaff(id) {
     <div><label>Paste HQ location</label><input id="su-paste" placeholder="21.9012, 77.8987 or Google Maps link"></div>
     ${inp('HQLat', 'HQ latitude', 'inputmode="decimal"')}${inp('HQLng', 'HQ longitude', 'inputmode="decimal"')}${inp('HQRadius_m', 'Allowed radius (m)', 'inputmode="numeric"')}
     <div style="align-self:end">${u.HQLat !== '' && u.HQLng !== '' ? `<a id="su-map" href="https://www.google.com/maps?q=${esc(u.HQLat)},${esc(u.HQLng)}" target="_blank">Check on Google Maps ↗</a>` : '<a id="su-map" target="_blank"></a>'}</div>
-    ${id ? `<div class="sec">Password</div><label style="display:flex;gap:8px;align-items:center;grid-column:1/-1"><input type="checkbox" id="su-reset" style="width:auto"> Reset password (employee sets a new one with OTP)</label>` : ''}
+    ${id ? `<div class="sec">Password · ${u.PasswordSet ? 'set' : 'not set yet'}</div><div style="grid-column:1/-1"><button class="btn ghost" type="button" onclick="pwSet(['${esc(u.EmpID)}'])">🔑 Set a starting password</button> <span class="small muted">The employee logs in with it once, then chooses their own.</span></div>` : ''}
    </div>
    <datalist id="dl-r">${ranges.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dl-c">${circles.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="dl-b">${beats.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
    <div class="right" style="margin-top:14px"><button class="btn ghost" onclick="closeEd()">Cancel</button><button class="btn" id="su-save">Save</button></div>`;
@@ -567,10 +567,46 @@ function editStaff(id) {
     if ((v.HQLat || v.HQLng) && (isNaN(+v.HQLat) || isNaN(+v.HQLng) || Math.abs(+v.HQLat) > 90 || Math.abs(+v.HQLng) > 180)) return toast('Check the HQ latitude / longitude');
     if (v.HQLat && !v.HQRadius_m) v.HQRadius_m = '500';
     busy(true);
-    try { await api('adminSaveUser', { token: session.token, user: v, isNew: !id, resetPassword: !!($('#su-reset') && $('#su-reset').checked) }); closeEd(); toast('Saved'); S.staff = null; await load(); }
+    try { await api('adminSaveUser', { token: session.token, user: v, isNew: !id, resetPassword: false }); closeEd(); toast('Saved'); S.staff = null; await load(); }
     catch (e) { toast(e.message, 5000); } finally { busy(false); }
   };
   $('#ed').classList.add('on');
+}
+
+/* ---------- admin: starting passwords (no SMS needed) ---------- */
+const APK_LINK = 'https://github.com/Niveadhan/vanprahari/releases/latest';
+function pwBulk() {
+  const st = (S.staff || []).filter(u => u.Active === 'TRUE').sort((a, b) => String(a.EmpID).localeCompare(String(b.EmpID)));
+  const none = st.filter(u => !u.PasswordSet).length;
+  $('#edBox').innerHTML = `<h3>Set starting passwords</h3><p class="sub">A 6-digit password is generated for each ticked employee. They log in with it once and must then choose their own. Employees without a password are ticked (${none}).</p>
+   <div class="right" style="justify-content:flex-start;gap:6px;margin-bottom:6px"><button class="eb" type="button" onclick="document.querySelectorAll('.pwc').forEach(c=>c.checked=true)">Tick all</button><button class="eb" type="button" onclick="document.querySelectorAll('.pwc').forEach(c=>c.checked=false)">Untick all</button></div>
+   <div style="max-height:46vh;overflow:auto;border:1px solid #e3e3e3;border-radius:8px;padding:4px 8px">${st.map(u => `<label style="display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #f0f0f0;margin:0;font-weight:400"><input type="checkbox" class="pwc" value="${esc(u.EmpID)}" ${u.PasswordSet ? '' : 'checked'} style="width:auto"><span><b>${esc(u.EmpID)}</b> ${esc(u.Name)} <span class="small muted">${esc(u.Designation)}${u.PasswordSet ? ' · already has a password (will be replaced)' : ''}</span></span></label>`).join('') || '<p class="muted">No staff</p>'}</div>
+   <div class="right" style="margin-top:14px"><button class="btn ghost" onclick="closeEd()">Cancel</button><button class="btn" onclick="pwSet([...document.querySelectorAll('.pwc:checked')].map(c=>c.value))">Generate passwords</button></div>`;
+  $('#ed').classList.add('on');
+}
+async function pwSet(ids, typed) {
+  if (!ids.length) return toast('Tick at least one employee');
+  const replacing = (S.staff || []).filter(u => ids.includes(u.EmpID) && u.PasswordSet).length;
+  if (replacing && !confirm(`${replacing} of them already have a password. Their current password will stop working. Continue?`)) return;
+  busy(true);
+  try {
+    const r = await api('adminSetPasswords', { token: session.token, empIds: ids, password: typed || '' });
+    S.pwSet = r.set; S.staff = null; pwShow(r.set);
+  } catch (e) { toast(e.message, 5000); } finally { busy(false); }
+}
+function pwMsg(x) { return `MP-Patrol login\nID: ${x.EmpID}\nPassword: ${x.Password}\nApp: ${APK_LINK}\nलॉगिन के बाद अपना नया पासवर्ड बनाएं (change it after first login).`; }
+function pwShow(list) {
+  $('#edBox').innerHTML = `<h3>Passwords set (${list.length})</h3><p class="sub"><b>Save or send these now.</b> They are not stored anywhere and cannot be shown again (you can always set a new one).</p>
+   <div class="tbl"><table><thead><tr><th>ID</th><th>Name</th><th>Mobile</th><th>Password</th><th></th></tr></thead><tbody>${list.map(x => {
+     const m = String(x.Mobile).replace(/\D/g, '').slice(-10);
+     return `<tr><td>${esc(x.EmpID)}</td><td>${esc(x.Name)}</td><td>${esc(x.Mobile)}</td><td style="font:700 15px monospace;letter-spacing:1px">${esc(x.Password)}</td><td>${m.length === 10 ? `<a class="eb" target="_blank" href="https://wa.me/91${m}?text=${encodeURIComponent(pwMsg(x))}">WhatsApp</a>` : ''}</td></tr>`; }).join('')}</tbody></table></div>
+   <div class="right" style="margin-top:14px"><button class="btn ghost" onclick="csv(S.pwSet.map(x=>({EmpID:x.EmpID,Name:x.Name,Designation:x.Designation,Mobile:x.Mobile,Password:x.Password})),'starting_passwords')">⬇ Download list</button><button class="btn ghost" onclick="pwPrint()">🖨 Print slips</button><button class="btn" onclick="closeEd();load()">Done</button></div>`;
+  $('#ed').classList.add('on');
+}
+function pwPrint() {
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print');
+  w.document.write(`<html><head><meta charset="utf-8"><title>MP-Patrol passwords</title><style>body{font-family:sans-serif}.s{border:1px dashed #888;padding:10px 12px;margin:8px;display:inline-block;width:300px;vertical-align:top}b{font-size:18px}</style></head><body>${S.pwSet.map(x => `<div class="s">MP-Patrol<br>${esc(x.Name)}<br>ID: <b>${esc(x.EmpID)}</b><br>Password: <b>${esc(x.Password)}</b><br><small>App: ${APK_LINK}<br>लॉगिन के बाद अपना नया पासवर्ड बनाएं।</small></div>`).join('')}</body></html>`);
+  w.document.close(); w.focus(); w.print();
 }
 
 /* ---------- admin: edit / delete any record ---------- */
@@ -764,6 +800,7 @@ function demoApi(action, b) {
   if (action === 'logout') return {};
   if (action === 'photo') { const images = {}; b.ids.forEach(id => images[id] = demoImg(id)); return { images }; }
   if (action === 'adminUsers') return { users: demoStaff().filter(u => !scope || u.Range === scope), canEdit: role === 'admin' };
+  if (action === 'adminSetPasswords') { if (role !== 'admin') throw new Error('Only Admin can edit data.'); return { set: demoStaff().filter(u => b.empIds.includes(u.EmpID)).map(u => ({ EmpID: u.EmpID, Name: u.Name, Designation: u.Designation, Mobile: u.Mobile, Password: b.password || String(100000 + Math.floor(Math.random() * 900000)) })) }; }
   if (action === 'adminSaveUser') { if (role !== 'admin') throw new Error('Only Admin can edit data.'); const st = demoStaff(); const v = Object.assign({}, b.user); const i = st.findIndex(u => u.EmpID.toUpperCase() === v.EmpID.toUpperCase());
     if (i >= 0) { if (b.isNew) throw new Error('Employee ID ' + v.EmpID + ' already exists'); st[i] = Object.assign(st[i], v, b.resetPassword ? { PasswordSet: false } : {}); } else st.push(Object.assign(v, { PasswordSet: false })); DEMO_ST.data = {}; return { saved: true }; }
   if (action === 'adminUpdate' || action === 'adminDelete') {

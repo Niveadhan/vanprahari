@@ -222,6 +222,23 @@ textarea{min-height:70px;resize:vertical}
   </div>
 </section>
 
+<!-- ============ CHANGE PASSWORD ============ -->
+<section class="screen" id="s-chpw">
+  <div class="top"><button class="ib" id="cp-back" onclick="goBack()">←</button><h1 id="cp-title" data-i18n="chPw"></h1></div>
+  <div class="wrap">
+    <div class="card">
+      <p class="muted" id="cp-help" data-i18n="chPwHelp"></p>
+      <div id="cp-curBox"><label data-i18n="curPw"></label><input id="cp-cur" type="password" autocomplete="current-password"></div>
+      <label data-i18n="newPw"></label>
+      <input id="cp-pw" type="password" autocomplete="new-password">
+      <label data-i18n="confirmPw"></label>
+      <input id="cp-pw2" type="password" autocomplete="new-password">
+      <p class="muted" data-i18n="pwRule"></p>
+      <div class="row"><button class="btn" onclick="changePw()" data-i18n="chPw"></button></div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ HOME ============ -->
 <section class="screen" id="s-home">
   <div class="top"><img src="icons/icon-192.png" class="tlogo" alt=""><h1 data-i18n="appName"></h1><button class="ib" onclick="toggleLang()">EN/हिं</button><button class="ib" onclick="openSettings()">⚙</button></div>
@@ -397,6 +414,10 @@ textarea{min-height:70px;resize:vertical}
       <p class="muted" data-i18n="offlineMapHelp"></p>
     </div>
     <div class="card">
+      <h3 data-i18n="chPw"></h3>
+      <div class="row"><button class="btn ghost" onclick="openChPw(false)" data-i18n="chPw"></button></div>
+    </div>
+    <div class="card">
       <h3 data-i18n="admin"></h3>
       <label data-i18n="apiUrl"></label><input id="st-api" placeholder="https://script.google.com/macros/s/…/exec">
       <div class="row"><button class="btn ghost" onclick="saveApi()" data-i18n="save"></button></div>
@@ -475,7 +496,7 @@ textarea{min-height:70px;resize:vertical}
 const CONFIG = {
   API_URL: (window.VP_CONFIG && window.VP_CONFIG.API_URL) || '',
   APP: 'MP-Patrol',
-  VERSION: '1.3.0'
+  VERSION: '1.4.0'
 };
 
 /* ---------------- helpers ---------------- */
@@ -502,7 +523,8 @@ function hav(a, b, c, d) { const R = 6371000, r = Math.PI / 180; const x = Math.
 const T = {
 en: {
  appName:'MP-Patrol', tagline:'Forest field staff app · Madhya Pradesh', login:'Login', empOrMobile:'Employee ID or Mobile no.', password:'Password', showPw:'Show password',
- forgot:'Forgot password / New user? Set password with OTP', setPwTitle:'Set / Reset password', otpHelp:'Enter your Employee ID or registered mobile number. An OTP will be sent to your registered mobile.',
+ forgot:'Forgot password? Ask your office (Admin) · or set it with OTP',
+ chPw:'Change password', chPwFirst:'Set your own password', chPwHelp:'Your office gave you a starting password. Now choose a new password that only you know.', curPw:'Current password', chPwDone:'Password changed', chPwSame:'New password must be different', setPwTitle:'Set / Reset password', otpHelp:'Enter your Employee ID or registered mobile number. An OTP will be sent to your registered mobile.',
  sendOtp:'Send OTP', otp:'OTP (6 digits)', newPw:'New password', confirmPw:'Confirm new password', pwRule:'At least 6 characters.', setPw:'Set password', resendIn:'Resend OTP in', resend:'Resend OTP',
  otpSent:'OTP sent to', pwMismatch:'Passwords do not match', pwShort:'Password must be at least 6 characters', pwDone:'Password set. Please log in.', fillAll:'Please fill all fields',
  demoLogin:'Demo mode: backend not connected. Use any ID with password "demo". OTP is 123456.', demo:'Demo mode — data stays on this phone until the Google Drive backend is connected (Settings).',
@@ -576,7 +598,8 @@ en: {
 },
 hi: {
  appName:'MP-Patrol', tagline:'वन अमले का फ़ील्ड ऐप · मध्यप्रदेश', login:'लॉगिन', empOrMobile:'कर्मचारी आईडी या मोबाइल नंबर', password:'पासवर्ड', showPw:'पासवर्ड दिखाएँ',
- forgot:'पासवर्ड भूल गए / नए उपयोगकर्ता? OTP से पासवर्ड सेट करें', setPwTitle:'पासवर्ड सेट / रीसेट', otpHelp:'अपनी कर्मचारी आईडी या पंजीकृत मोबाइल नंबर डालें। पंजीकृत मोबाइल पर OTP भेजा जाएगा।',
+ forgot:'पासवर्ड भूल गए? कार्यालय (एडमिन) से संपर्क करें · या OTP से सेट करें',
+ chPw:'पासवर्ड बदलें', chPwFirst:'अपना पासवर्ड बनाएं', chPwHelp:'कार्यालय द्वारा दिया गया पासवर्ड अस्थायी है। अब ऐसा नया पासवर्ड बनाएं जो केवल आपको पता हो।', curPw:'वर्तमान पासवर्ड', chPwDone:'पासवर्ड बदल गया', chPwSame:'नया पासवर्ड पुराने से अलग होना चाहिए', setPwTitle:'पासवर्ड सेट / रीसेट', otpHelp:'अपनी कर्मचारी आईडी या पंजीकृत मोबाइल नंबर डालें। पंजीकृत मोबाइल पर OTP भेजा जाएगा।',
  sendOtp:'OTP भेजें', otp:'OTP (6 अंक)', newPw:'नया पासवर्ड', confirmPw:'नया पासवर्ड दोबारा', pwRule:'कम से कम 6 अक्षर।', setPw:'पासवर्ड सेट करें', resendIn:'OTP दोबारा भेजें', resend:'OTP दोबारा भेजें',
  otpSent:'OTP भेजा गया', pwMismatch:'दोनों पासवर्ड एक जैसे नहीं हैं', pwShort:'पासवर्ड कम से कम 6 अक्षर का हो', pwDone:'पासवर्ड सेट हो गया। कृपया लॉगिन करें।', fillAll:'कृपया सभी जानकारी भरें',
  demoLogin:'डेमो मोड: बैकएंड जुड़ा नहीं है। कोई भी आईडी और पासवर्ड "demo" डालें। OTP 123456 है।', demo:'डेमो मोड — Google Drive बैकएंड जुड़ने तक डेटा इसी फ़ोन में रहेगा (सेटिंग्स)।',
@@ -998,8 +1021,37 @@ async function doLogin() {
   const ro = (r.user.role || 'beatguard').toLowerCase();
   if (PORTAL === 'officer' && !DASH_ROLES.includes(ro)) return toast(t('notOfficer') + ` (${t('r.' + ro)})`, 4500);
   session = { token: r.token, user: r.user }; LS.set('session', session); $('#lg-pw').value = '';
+  if (r.user.mustChange && r.token !== 'demo') { CHPW.forced = true; CHPW.old = pw; CHPW.then = PORTAL === 'officer' ? 'dash' : 'home'; return openChPw(true); }
   if (PORTAL === 'officer') return openDash();
   enterHome();
+}
+/* ---- change password (first login after Admin sets a starting password, or from Settings) ---- */
+const CHPW = { forced: false, old: '', then: 'home' };
+function openChPw(forced) {
+  CHPW.forced = !!forced; if (!forced) { CHPW.old = ''; CHPW.then = ''; }
+  $('#cp-title').textContent = t(forced ? 'chPwFirst' : 'chPw');
+  $('#cp-help').classList.toggle('hide', !forced);
+  $('#cp-back').classList.toggle('hide', !!forced);
+  $('#cp-curBox').classList.toggle('hide', !!(forced && CHPW.old));
+  ['#cp-cur', '#cp-pw', '#cp-pw2'].forEach(x => $(x).value = '');
+  if (forced) resetTo('s-chpw'); else show('s-chpw');
+}
+async function changePw() {
+  const cur = CHPW.old || $('#cp-cur').value, p1 = $('#cp-pw').value, p2 = $('#cp-pw2').value;
+  if (!cur || !p1) return toast(t('fillAll'));
+  if (p1.length < 6) return toast(t('pwShort'));
+  if (p1 !== p2) return toast(t('pwMismatch'));
+  if (p1 === cur) return toast(t('chPwSame'));
+  if (!session || session.token === 'demo' || !apiUrl()) return toast(t('chPwDone'));
+  busy(true);
+  try { await api('changePassword', { token: session.token, oldPassword: cur, password: p1 }); }
+  catch (e) { busy(false); if (e.code === 'AUTH') { session = null; LS.del('session'); resetTo('s-login'); } return toast(e.message, 4000); }
+  busy(false);
+  session.user.mustChange = false; LS.set('session', session); toast(t('chPwDone'), 3000);
+  const then = CHPW.forced ? CHPW.then : ''; CHPW.forced = false; CHPW.old = '';
+  if (then === 'dash') return openDash();
+  if (then === 'home') return enterHome();
+  goBack();
 }
 function openOtp() { $('#otp1').classList.remove('hide'); $('#otp2').classList.add('hide'); $('#ot-id').value = $('#lg-id').value; show('s-otp'); }
 let otpTimer;
@@ -1033,7 +1085,7 @@ function enterHome() { resetTo('s-home'); trySync(); refreshMe(); }
 /* refresh profile (role, HQ) and masters from the server when online */
 async function refreshMe() {
   if (!apiUrl() || !session || session.token === 'demo' || !navigator.onLine) return;
-  try { const r = await api('me', { token: session.token }); session.user = r.user; LS.set('session', session); if (r.masters) LS.set('masters', r.masters); if (stack[stack.length - 1] === 's-home') ONSHOW['s-home'](); }
+  try { const r = await api('me', { token: session.token }); session.user = r.user; LS.set('session', session); if (r.masters) LS.set('masters', r.masters); if (r.user.mustChange) { CHPW.then = 'home'; return openChPw(true); } if (stack[stack.length - 1] === 's-home') ONSHOW['s-home'](); }
   catch (e) { if (e.code === 'AUTH') { toast(t('sessionExpired'), 5000); session = null; LS.del('session'); resetTo('s-login'); } }
 }
 ONSHOW['s-home'] = async () => {
