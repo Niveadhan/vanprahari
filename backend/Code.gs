@@ -1,5 +1,5 @@
 /**
- * MP-PATROL (formerly Van Prahari) — Google Drive backend (Google Apps Script)   v1.4
+ * MP-PATROL (formerly Van Prahari) — Google Drive backend (Google Apps Script)   v1.5
  * ------------------------------------------------------------------
  * Stores every entry from the Van Prahari app in ONE division Google Drive:
  *   • a Google Sheet "Van Prahari – Data" (one tab per module)
@@ -50,11 +50,14 @@ const SHEETS = {
   Attendance: ['ClientID', 'ReceivedAt', 'PhotoTime', 'EmpID', 'Name', 'Designation', 'Range', 'Circle', 'Beat', 'AttendanceType', 'Latitude', 'Longitude', 'Elevation_m', 'Accuracy_m', 'GPSFrom', 'Teep', 'Source', 'PhotoURL',
     'HQName', 'HQDistance_m', 'AtHQ', 'OutReason', 'OutRemarks'],
   Patrols: ['ClientID', 'ReceivedAt', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'PatrolType', 'Team', 'Purpose', 'Start', 'End', 'Duration_min', 'Distance_km', 'TrackPoints', 'Observations', 'KML_URL', 'Folder_URL', 'SelfieType', 'StartPhotoURLs'],
-  PatrolObservations: ['PatrolID', 'ObsID', 'Time', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Category', 'Detail', 'Count', 'Remarks', 'Latitude', 'Longitude', 'Elevation_m', 'PhotoURLs'],
+  PatrolObservations: ['PatrolID', 'ObsID', 'Time', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Category', 'Detail', 'Count', 'Remarks', 'Latitude', 'Longitude', 'Elevation_m', 'PhotoURLs', 'PORNo'],
   BeatInspections: ['ClientID', 'ReceivedAt', 'InspectionDate', 'EmpID', 'Name', 'Range', 'Circle', 'Beat']
     .concat([].concat.apply([], INSPECTION_ITEMS.map(function (i) { return [i[1] + '_Status', i[1] + '_Qty', i[1] + '_Remarks', i[1] + '_Photos']; })))
     .concat(['Remarks', 'Latitude', 'Longitude', 'Folder_URL']),
-  InspectionEntries: ['ClientID', 'EntryID', 'InspectionDate', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Item', 'No', 'Status', 'Details', 'Quantity', 'Remarks', 'Compartment', 'Latitude', 'Longitude', 'Elevation_m', 'PhotoTime', 'PhotoURLs'],
+  InspectionEntries: ['ClientID', 'EntryID', 'InspectionDate', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Item', 'No', 'Status', 'Details', 'Quantity', 'Remarks', 'Compartment', 'Latitude', 'Longitude', 'Elevation_m', 'PhotoTime', 'PhotoURLs', 'PORNo'],
+  PORs: ['ClientID', 'ReceivedAt', 'PORNo', 'PORDate', 'EmpID', 'Name', 'Designation', 'Range', 'Circle', 'Beat', 'Compartment', 'Latitude', 'Longitude',
+    'Source', 'SourceID', 'OffenceType', 'ActSection', 'Accused', 'Seized', 'AreaAffected_ha', 'Amount_Rs', 'Description', 'PhotoURLs', 'Folder_URL',
+    'Status', 'Stage', 'LastBy', 'LastOn', 'ReviewLog'],
   DailyWorks: ['ClientID', 'ReceivedAt', 'WorkDate', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'WorkType', 'WorkName', 'Compartment', 'Quantity', 'Unit', 'Labourers', 'Remarks', 'Latitude', 'Longitude', 'PhotoCount', 'PhotoURLs'],
   Photos: ['ClientID', 'ReceivedAt', 'CapturedAt', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Category', 'Subject', 'Compartment', 'Remarks', 'Latitude', 'Longitude', 'PhotoCount', 'PhotoURLs', 'Folder_URL'],
   GIS: ['ClientID', 'ReceivedAt', 'EmpID', 'Name', 'Range', 'Circle', 'Beat', 'Title', 'Format', 'Layers', 'Features', 'Length_km', 'Area_ha', 'FileURL'],
@@ -72,7 +75,8 @@ const EDITABLE = {
   DailyWorks: ['WorkDate', 'WorkType', 'WorkName', 'Compartment', 'Quantity', 'Unit', 'Labourers', 'Remarks', 'Range', 'Circle', 'Beat'],
   Photos: ['Category', 'Subject', 'Compartment', 'Remarks', 'Range', 'Circle', 'Beat'],
   InspectionEntries: ['No', 'Status', 'Details', 'Quantity', 'Remarks'],
-  GIS: ['Title']
+  GIS: ['Title'],
+  PORs: ['PORNo', 'PORDate', 'OffenceType', 'ActSection', 'Accused', 'Seized', 'AreaAffected_ha', 'Amount_Rs', 'Description', 'Compartment', 'Range', 'Circle', 'Beat', 'Status']
 };
 const ID_COL = { PatrolObservations: 'ObsID', InspectionEntries: 'EntryID' };   // all others: ClientID
 
@@ -119,7 +123,7 @@ function setup() {
 
 /* =================== HTTP entry points =================== */
 function doGet() {
-  return json_({ ok: true, app: 'MP-Patrol API', version: '1.4', time: new Date().toISOString() });
+  return json_({ ok: true, app: 'MP-Patrol API', version: '1.5', time: new Date().toISOString() });
 }
 function doPost(e) {
   let out;
@@ -134,10 +138,10 @@ function doPost(e) {
   return json_(out);
 }
 const ACTIONS = {
-  login: login_, requestOtp: requestOtp_, resetPassword: resetPassword_, logout: logout_, submit: submit_,
+  login: login_, loginOtp: loginOtp_, requestOtp: requestOtp_, resetPassword: resetPassword_, logout: logout_, submit: submit_,
   me: function (r) { const u = auth_(r.token); return { user: publicUser_(u), masters: masters_() }; },
   masters: function (r) { auth_(r.token); return { masters: masters_() }; },
-  dashboard: dashboard_, photo: photo_,
+  dashboard: dashboard_, photo: photo_, porList: porList_, porReview: porReview_,
   changePassword: changePassword_, adminSetPasswords: adminSetPasswords_,
   adminUsers: adminUsers_, adminSaveUser: adminSaveUser_, adminUpdate: adminUpdate_, adminDelete: adminDelete_
 };
@@ -155,9 +159,23 @@ function login_(req) {
   if (!u.PassHash) throw err_('Password not set yet. Ask your office (Admin) for your starting password.');
   if (hashPw_(pw, u.Salt) !== u.PassHash) { cache.put(ck, String(fails + 1), 900); throw err_('Wrong password'); }
   cache.remove(ck);
+  return newSession_(u, req.portal);
+}
+/** Login with a one-time code sent by SMS (or email) instead of a password. */
+function loginOtp_(req) {
+  const u = findUser_(String(req.id || '').trim());
+  if (!u) throw err_('User not found. Contact your office to be added.');
+  if (!isActive_(u)) throw err_('Account is inactive. Contact your office.');
+  checkOtp_(u, req.otp);
+  CacheService.getScriptCache().remove('lf_' + u.EmpID);
+  const out = newSession_(u, req.portal);
+  out.user.mustChange = false;   // OTP proves the phone; no forced password change
+  return out;
+}
+function newSession_(u, portal) {
   const r = role_(u);
-  if (req.portal === 'field' && FIELD_ROLES.indexOf(r) < 0 && r !== 'sdo' && r !== 'dfo' && r !== 'admin') throw err_('Not allowed', 'ROLE');
-  if (req.portal === 'officer' && DASH_ROLES.indexOf(r) < 0) throw err_('You are registered as ' + ROLE_LABEL[r] + '. Use the Field staff login.', 'ROLE');
+  if (portal === 'field' && FIELD_ROLES.indexOf(r) < 0 && r !== 'sdo' && r !== 'dfo' && r !== 'admin') throw err_('Not allowed', 'ROLE');
+  if (portal === 'officer' && DASH_ROLES.indexOf(r) < 0) throw err_('You are registered as ' + ROLE_LABEL[r] + '. Use the Field staff login.', 'ROLE');
   const token = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   const exp = new Date(Date.now() + SESSION_DAYS * 864e5);
   sheet_('Sessions').appendRow([token, u.EmpID, exp, new Date()]);
@@ -203,18 +221,21 @@ function resetPassword_(req) {
   if (!u) throw err_('User not found');
   const pw = String(req.password || '');
   if (pw.length < 6) throw err_('Password must be at least 6 characters');
-  const sh = sheet_('OTP'); const cell = sh.createTextFinder(u.EmpID).matchEntireCell(true).findNext();
-  if (!cell || cell.getColumn() !== 1) throw err_('Please request a new OTP');
-  const r = cell.getRow(); const row = sh.getRange(r, 1, 1, 5).getValues()[0];
-  if (new Date(row[2]).getTime() < Date.now()) { sh.deleteRow(r); throw err_('OTP expired. Request a new one.'); }
-  if (Number(row[3]) >= 5) { sh.deleteRow(r); throw err_('Too many wrong OTPs. Request a new one.'); }
-  if (hashPw_(String(req.otp || '').trim(), 'otp' + u.EmpID) !== row[1]) { sh.getRange(r, 4).setValue(Number(row[3]) + 1); throw err_('Wrong OTP'); }
-  sh.deleteRow(r);
+  checkOtp_(u, req.otp);
   const salt = Utilities.getUuid();
   ensureHeaders_('Users');
   setCells_('Users', u._row, { PassHash: hashPw_(pw, salt), Salt: salt, PasswordSetOn: new Date(), MustChangePw: '' });
   CacheService.getScriptCache().remove('lf_' + u.EmpID);
   return {};
+}
+function checkOtp_(u, otp) {
+  const sh = sheet_('OTP'); const cell = sh.createTextFinder(u.EmpID).matchEntireCell(true).findNext();
+  if (!cell || cell.getColumn() !== 1) throw err_('Please request a new OTP');
+  const r = cell.getRow(); const row = sh.getRange(r, 1, 1, 5).getValues()[0];
+  if (new Date(row[2]).getTime() < Date.now()) { sh.deleteRow(r); throw err_('OTP expired. Request a new one.'); }
+  if (Number(row[3]) >= 5) { sh.deleteRow(r); throw err_('Too many wrong OTPs. Request a new one.'); }
+  if (hashPw_(String(otp || '').trim(), 'otp' + u.EmpID) !== row[1]) { sh.getRange(r, 4).setValue(Number(row[3]) + 1); throw err_('Wrong OTP'); }
+  sh.deleteRow(r);
 }
 /** Logged-in user changes own password (needs the current one). */
 function changePassword_(req) {
@@ -288,9 +309,10 @@ function submit_(req) {
   if (!rec.uid || !rec.kind) throw err_('Bad record');
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    const target = { attendance: 'Attendance', patrol: 'Patrols', inspection: 'BeatInspections', works: 'DailyWorks', photo: 'Photos', gis: 'GIS' }[rec.kind];
+    const target = { attendance: 'Attendance', patrol: 'Patrols', inspection: 'BeatInspections', works: 'DailyWorks', photo: 'Photos', gis: 'GIS', por: 'PORs' }[rec.kind];
     if (!target) throw err_('Unknown record type');
     ensureHeaders_(target);
+    if (rec.kind === 'por') return savePor_(u, rec);
     if (sheet_(target).createTextFinder(rec.uid).matchEntireCell(true).findNext()) return { duplicate: true };
     const L = rec.loc || {}; const g = rec.gps || {};
     const now = new Date(); const month = fmt_(new Date(rec.capturedAt || now), 'yyyy-MM');
@@ -320,7 +342,7 @@ function submit_(req) {
       (rec.observations || []).forEach(function (o, i) {
         const urls = savePhotos_(f, o.photos, tag + '_obs' + (i + 1) + '_' + safe_(o.catLabel));
         appendObj_('PatrolObservations', Object.assign({}, who, { PatrolID: rec.uid, ObsID: o.id, Time: o.time ? new Date(o.time) : '', Category: o.catLabel, Detail: o.detail, Count: o.count, Remarks: o.remarks,
-          Latitude: num_(o.lat), Longitude: num_(o.lng), Elevation_m: num_(o.alt), PhotoURLs: urls.join('\n') }));
+          Latitude: num_(o.lat), Longitude: num_(o.lng), Elevation_m: num_(o.alt), PhotoURLs: urls.join('\n'), PORNo: o.porNo || '' }));
       });
       const selfie = savePhotos_(f, rec.startPhotos, tag + '_start_' + safe_(P.selfieType || 'selfie'));
       appendObj_(target, Object.assign({}, who, { SelfieType: P.selfieType || '', StartPhotoURLs: selfie.join('\n'), ClientID: rec.uid, ReceivedAt: now, PatrolType: P.typeLabel, Team: P.team, Purpose: P.purpose,
@@ -339,7 +361,7 @@ function submit_(req) {
           urls = urls.concat(eu);
           appendObj_('InspectionEntries', Object.assign({}, who, { ClientID: rec.uid, EntryID: e.id || (rec.uid + '-' + it[0] + '-' + (i + 1)), InspectionDate: rec.date, Item: it[1], No: e.no, Status: e.status,
             Details: e.details, Quantity: e.qty, Remarks: e.remarks, Compartment: e.comp || '', Latitude: num_(e.lat), Longitude: num_(e.lng), Elevation_m: num_(e.alt),
-            PhotoTime: e.time ? new Date(e.time) : '', PhotoURLs: eu.join('\n') }));
+            PhotoTime: e.time ? new Date(e.time) : '', PhotoURLs: eu.join('\n'), PORNo: e.porNo || '' }));
         });
         o[it[1] + '_Status'] = item.status || ''; o[it[1] + '_Qty'] = item.qty || ''; o[it[1] + '_Remarks'] = item.remarks || ''; o[it[1] + '_Photos'] = urls.join('\n');
       });
@@ -459,7 +481,8 @@ function dashboard_(req) {
 }
 /** Returns photos as data URLs: small thumbnails (default) or full size (full:true). */
 function photo_(req) {
-  dashAuth_(req.token);
+  const pu = auth_(req.token);
+  if (DASH_ROLES.indexOf(pu._role) < 0 && pu._role !== 'deputy') throw err_('Not allowed', 'ROLE');
   const ids = (req.ids || []).slice(0, 12), out = {};
   let tf = null;
   ids.forEach(function (id) {
@@ -475,6 +498,91 @@ function photo_(req) {
     } catch (x) { out[id] = ''; }
   });
   return { images: out };
+}
+
+/* =================== POR (वन अपराध प्रकरण) register & review =================== */
+const POR_REVIEWERS = ['deputy', 'ranger', 'sdo', 'dfo', 'admin'];
+const POR_RANK = { beatguard: 1, deputy: 2, ranger: 3, sdo: 4, dfo: 5, admin: 5 };
+const STAGE_RANK = { 'Beat Guard': 1, 'Deputy Ranger': 2, 'Range Officer': 3, 'SDO': 4, 'DFO': 5, 'Admin': 5 };
+function circles_(v) { return String(v || '').split(/[,;\/]/).map(function (x) { return x.trim().toLowerCase(); }).filter(String); }
+/** Which PORs a user may see: own; deputy – own circle(s) (or range if no circle); ranger – own range; SDO/DFO/Admin – all. */
+function porVisible_(u, r) {
+  if (String(r.EmpID).trim().toUpperCase() === String(u.EmpID).trim().toUpperCase()) return true;
+  const ro = u._role, sameRange = String(r.Range || '').trim().toLowerCase() === String(u.Range || '').trim().toLowerCase();
+  if (ro === 'sdo' || ro === 'dfo' || ro === 'admin') return true;
+  if (ro === 'ranger') return !String(u.Range || '').trim() || sameRange;
+  if (ro === 'deputy') { const cs = circles_(u.Circle); return cs.length ? (sameRange || !String(u.Range || '').trim()) && cs.indexOf(String(r.Circle || '').trim().toLowerCase()) >= 0 : sameRange; }
+  return false;
+}
+function porOut_(r, u) {
+  const s = function (v) { return v === null || v === undefined ? '' : String(v); };
+  const n = function (v) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? null : Number(v); };
+  const own = String(r.EmpID).trim().toUpperCase() === String(u.EmpID).trim().toUpperCase();
+  const st = s(r.Status), closed = st === 'Closed';
+  return { id: s(r.ClientID), porNo: s(r.PORNo), porDate: r.PORDate ? fmt_(new Date(r.PORDate), 'yyyy-MM-dd') : '', receivedAt: r.ReceivedAt, empId: s(r.EmpID), name: s(r.Name), designation: s(r.Designation),
+    range: s(r.Range), circle: s(r.Circle), beat: s(r.Beat), comp: s(r.Compartment), lat: n(r.Latitude), lng: n(r.Longitude), source: s(r.Source), sourceId: s(r.SourceID),
+    offence: s(r.OffenceType), act: s(r.ActSection), accused: s(r.Accused), seized: s(r.Seized), area: s(r.AreaAffected_ha), amount: s(r.Amount_Rs), desc: s(r.Description),
+    photos: ids_(r.PhotoURLs), folder: s(r.Folder_URL), status: st, stage: s(r.Stage), lastBy: s(r.LastBy), lastOn: r.LastOn, log: s(r.ReviewLog),
+    own: own, canReview: !own && !closed && POR_REVIEWERS.indexOf(u._role) >= 0, canClose: !own && !closed && POR_RANK[u._role] >= 3, canEdit: own && st === 'Returned',
+    pending: !own && !closed && POR_REVIEWERS.indexOf(u._role) >= 0 && (st === 'Submitted' || st === 'Resubmitted' || (st.indexOf('Verified') === 0 && (STAGE_RANK[s(r.Stage)] || 1) < POR_RANK[u._role])) };
+}
+function savePor_(u, rec) {
+  const P = rec.por || {}, L = rec.loc || {}, g = rec.gps || {};
+  if (!String(P.porNo || '').trim()) throw err_('POR number is required');
+  const now = new Date(), month = fmt_(new Date(rec.capturedAt || now), 'yyyy-MM');
+  const old = findRow_('PORs', rec.uid);
+  if (old && !rec.resubmit) return { duplicate: true };
+  if (old && (String(old.EmpID).trim().toUpperCase() !== String(u.EmpID).trim().toUpperCase() || String(old.Status) !== 'Returned')) throw err_('Only a returned POR can be corrected, by the person who registered it');
+  const f = folder_(['POR', month, L.range || '-', L.beat || '-', safe_(P.porNo) + '_' + u.EmpID]);
+  const urls = savePhotos_(f, rec.photos, 'POR_' + safe_(P.porNo) + '_' + fmt_(now, 'yyyyMMdd_HHmmss'));
+  const o = { PORNo: String(P.porNo).trim(), PORDate: P.porDate ? new Date(P.porDate) : now, Range: L.range, Circle: L.circle, Beat: L.beat, Compartment: P.comp || '',
+    Latitude: num_(g.lat), Longitude: num_(g.lng), OffenceType: P.offenceLabel || P.offence || '', ActSection: P.act || '', Accused: P.accused || '', Seized: P.seized || '',
+    AreaAffected_ha: num_(P.area), Amount_Rs: num_(P.amount), Description: P.desc || '' };
+  if (old) {
+    if (urls.length) o.PhotoURLs = [old.PhotoURLs].concat(urls).filter(String).join('\n');
+    o.Status = 'Resubmitted'; o.Stage = 'Beat Guard'; o.LastBy = u.Name + ' (' + ROLE_LABEL[u._role] + ')'; o.LastOn = now;
+    o.ReviewLog = [String(old.ReviewLog || ''), fmt_(now, 'dd-MM-yyyy HH:mm') + ' · ' + u.Name + ' (' + ROLE_LABEL[u._role] + '): Corrected and resubmitted' + (P.note ? ' — ' + P.note : '')].filter(String).join('\n');
+    setCells_('PORs', old._row, o);
+    return { saved: true, resubmitted: true };
+  }
+  appendObj_('PORs', Object.assign(o, { ClientID: rec.uid, ReceivedAt: now, EmpID: u.EmpID, Name: u.Name, Designation: u.Designation, Source: rec.source || 'Direct', SourceID: rec.sourceId || '',
+    PhotoURLs: urls.join('\n'), Folder_URL: f.getUrl(), Status: 'Submitted', Stage: ROLE_LABEL[u._role], LastBy: '', LastOn: '',
+    ReviewLog: fmt_(now, 'dd-MM-yyyy HH:mm') + ' · ' + u.Name + ' (' + ROLE_LABEL[u._role] + '): Registered' }));
+  return { saved: true };
+}
+function porList_(req) {
+  const u = auth_(req.token);
+  ensureHeaders_('PORs');
+  const mode = String(req.mode || 'all');   // mine | review | all
+  let rows = rows_('PORs').filter(function (r) { return String(r.ClientID).trim() && porVisible_(u, r); }).map(function (r) { return porOut_(r, u); });
+  if (mode === 'mine') rows = rows.filter(function (r) { return r.own; });
+  if (mode === 'review') rows = rows.filter(function (r) { return r.pending; });
+  rows.sort(function (a, b) { return String(b.porDate + b.id) < String(a.porDate + a.id) ? -1 : 1; });
+  return { pors: rows.slice(0, 500), role: u._role, total: rows.length };
+}
+/** decision: verify | return | close */
+function porReview_(req) {
+  const u = auth_(req.token);
+  if (POR_REVIEWERS.indexOf(u._role) < 0) throw err_('Only Deputy Ranger, Range Officer, SDO, DFO or Admin can review PORs', 'ROLE');
+  const dec = String(req.decision || ''), remark = String(req.remark || '').trim();
+  if (['verify', 'return', 'close'].indexOf(dec) < 0) throw err_('Bad decision');
+  if (dec === 'return' && !remark) throw err_('Write what needs to be corrected');
+  if (dec === 'close' && POR_RANK[u._role] < 3) throw err_('Only Range Officer, SDO, DFO or Admin can close a POR');
+  const lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    ensureHeaders_('PORs');
+    const r = findRow_('PORs', req.id); if (!r) throw err_('POR not found');
+    if (!porVisible_(u, r)) throw err_('This POR is outside your area', 'ROLE');
+    if (String(r.EmpID).trim().toUpperCase() === String(u.EmpID).trim().toUpperCase()) throw err_('You cannot review your own POR');
+    if (String(r.Status) === 'Closed') throw err_('This POR is already closed');
+    const now = new Date(), lab = ROLE_LABEL[u._role];
+    const status = dec === 'verify' ? 'Verified by ' + lab : dec === 'return' ? 'Returned' : 'Closed';
+    const word = dec === 'verify' ? 'Verified' : dec === 'return' ? 'Returned for correction' : 'Closed';
+    setCells_('PORs', r._row, { Status: status, Stage: dec === 'return' ? 'Beat Guard' : lab, LastBy: u.Name + ' (' + lab + ')', LastOn: now,
+      ReviewLog: [String(r.ReviewLog || ''), fmt_(now, 'dd-MM-yyyy HH:mm') + ' · ' + u.Name + ' (' + lab + '): ' + word + (remark ? ' — ' + remark : '')].filter(String).join('\n') });
+    audit_(u, 'POR ' + dec, 'PORs', r.ClientID, 'Status', r.Status, status);
+    return { status: status };
+  } finally { lock.releaseLock(); }
 }
 
 /* =================== admin: staff & data editing =================== */

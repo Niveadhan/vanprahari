@@ -151,7 +151,7 @@ tr.click{cursor:pointer}
   </div>
   <nav class="tabs" id="tabs">
     <button data-t="overview" class="on">Overview</button><button data-t="attendance">Attendance</button><button data-t="employees">Employees</button>
-    <button data-t="patrols">Patrols</button><button data-t="inspections">Beat inspections</button><button data-t="gallery">Works &amp; photos</button><button data-t="gis">GIS files</button><button data-t="staff">Staff &amp; HQ</button>
+    <button data-t="patrols">Patrols</button><button data-t="inspections">Beat inspections</button><button data-t="gallery">Works &amp; photos</button><button data-t="gis">GIS files</button><button data-t="por">POR register</button><button data-t="staff">Staff &amp; HQ</button>
   </nav>
   <div id="view"></div>
   <p class="muted small" id="genAt"></p>
@@ -232,7 +232,7 @@ async function load() {
   busy(true);
   try {
     const r = await api('dashboard', { token: session && session.token, from, to });
-    S.raw = r.data; S.raw.gis = S.raw.gis || []; S.from = r.from; S.to = r.to; if (!S.attDay || S.attDay < r.from || S.attDay > r.to) S.attDay = r.to;
+    S.raw = r.data; S.raw.gis = S.raw.gis || []; S.por = null; S.from = r.from; S.to = r.to; if (!S.attDay || S.attDay < r.from || S.attDay > r.to) S.attDay = r.to;
     S.canEdit = !!(r.me && r.me.canEdit); S.me = r.me || {}; indexRecs();
     $('#scopeT').textContent = r.scope ? `· ${/range$/i.test(r.scope) ? r.scope : r.scope + ' Range'} only` : '';
     $('#genAt').textContent = `Data as of ${new Date(r.generatedAt).toLocaleString('en-IN', { timeZone: IST })} IST. Sources: MP-Patrol data sheet and Drive folders.`;
@@ -290,7 +290,7 @@ const fmtDistD = m => m >= 1000 ? (m / 1000).toFixed(2) + ' km' : Math.round(m) 
 function render() {
   $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab));
   const d = D();
-  ({ overview: rOverview, attendance: rAttendance, employees: rEmployees, patrols: rPatrols, inspections: rInspections, gallery: rGallery, gis: rGis, staff: rStaff })[S.tab](d);
+  ({ overview: rOverview, attendance: rAttendance, employees: rEmployees, patrols: rPatrols, inspections: rInspections, gallery: rGallery, gis: rGis, por: rPor, staff: rStaff })[S.tab](d);
   observePhotos();
 }
 function rOverview(d) {
@@ -305,6 +305,7 @@ function rOverview(d) {
     ${kpi('Staff', fmtN(n), 'active in Users sheet')}
     ${kpi('On duty on ' + dShort(S.to), `${presentTo}<span class="s"> / ${n}</span>`, n ? Math.round(presentTo / n * 100) + '% (at HQ or official work)' : '')}
     ${kpi('Patrols', fmtN(d.patrols.length), fmtN(km, 1) + ' km covered')}
+    ${(() => { const er = empRows(d).filter(r => r.target); const met = er.filter(r => r.km >= r.target).length; return er.length ? kpi('Patrol target met', `${met}<span class="s"> / ${er.length}</span>`, `beat guards & deputies with ≥ ${PATROL_TARGET_KM} km a month`) : ''; })()}
     ${kpi('Beat inspections', fmtN(d.inspections.length), issues.length + (issues.length === 1 ? ' issue' : ' issues') + ' reported')}
     ${kpi('Work entries', fmtN(d.works.length), d.photos.length + ' photo uploads')}
     ${kpi('Photos', fmtN(nPhotos), 'all modules')}
@@ -400,25 +401,86 @@ function csvRegister() {
     o.AtHQ = c.P; o.OfficialWork = c.O; o.Leave = c.L; return o; }), `attendance_register_${S.from}_${S.to}`);
 }
 
+/* ---------- POR register ---------- */
+const POR_ST = ['', 'pending', 'Submitted', 'Verified', 'Returned', 'Closed'];
+async function rPor() {
+  $('#view').innerHTML = `<div class="card"><p class="muted">Loading POR register…</p></div>`;
+  if (!S.por) { try { const r = await api('porList', { token: session.token, mode: 'all' }); S.por = r.pors; } catch (e) { $('#view').innerHTML = `<div class="card">${esc(e.message)}</div>`; return; } }
+  if (S.tab !== 'por') return;
+  S.porF = S.porF || { st: '', q: '' };
+  const f = S.porF, q = f.q.trim().toLowerCase();
+  const all = S.por.filter(p => match({ range: p.range, circle: p.circle, beat: p.beat, empId: p.empId }));
+  const rows = all.filter(p => (!f.st || (f.st === 'pending' ? p.pending : f.st === 'Verified' ? p.status.indexOf('Verified') === 0 : p.status === f.st || (f.st === 'Submitted' && p.status === 'Resubmitted')))
+    && (!q || [p.porNo, p.offence, p.accused, p.name, p.beat, p.comp, p.seized].join(' ').toLowerCase().includes(q)));
+  const c = k => all.filter(p => k === 'pending' ? p.pending : k === 'Verified' ? p.status.indexOf('Verified') === 0 : k === 'Submitted' ? (p.status === 'Submitted' || p.status === 'Resubmitted') : p.status === k).length;
+  const amt = all.reduce((a, p) => a + (parseFloat(p.amount) || 0), 0);
+  $('#view').innerHTML = `<div class="kpis">${kpi('PORs', fmtN(all.length), 'all dates, in the selected area')}${kpi('Waiting for my review', fmtN(c('pending')), 'tap a row to review')}
+      ${kpi('Returned for correction', fmtN(c('Returned')), 'with the beat guard')}${kpi('Closed', fmtN(c('Closed')), '₹ ' + fmtN(amt) + ' charged in all PORs')}</div>
+    <div class="card"><div class="right" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div><h2>POR register</h2><p class="sub" style="margin:0">Forest offence cases registered from patrols, beat inspections and direct entries</p></div>
+      <div class="right" style="gap:8px"><select id="porSt">${POR_ST.map(x => `<option value="${x}" ${x === f.st ? 'selected' : ''}>${x === '' ? 'All statuses' : x === 'pending' ? 'Waiting for my review' : x === 'Submitted' ? 'Submitted / resubmitted' : x === 'Verified' ? 'Verified (in progress)' : x}</option>`).join('')}</select>
+      <input id="porQ" placeholder="Search POR no., accused, beat…" value="${esc(f.q)}" style="min-width:200px"><button class="btn ghost" onclick="S.por=null;rPor()">⟳</button><button class="btn ghost" onclick="csvPor()">⬇ CSV</button></div></div>
+    <div class="tbl" id="tPor"></div></div>`;
+  $('#porSt').onchange = e => { f.st = e.target.value; rPor(); };
+  $('#porQ').onchange = e => { f.q = e.target.value; rPor(); };
+  table('#tPor', 'por', [
+    { k: 'porNo', l: 'POR no.', h: p => `<b>${esc(p.porNo)}</b>${p.pending ? ' <span class="st warn">review</span>' : ''}` }, { k: 'porDate', l: 'Date', f: p => p.porDate ? dShort(p.porDate) : '' },
+    { k: 'offence', l: 'Offence' }, { k: 'beat', l: 'Place', h: p => `${esc(p.beat)}${p.comp ? ' · C ' + esc(p.comp) : ''}<div class="small muted">${esc(p.circle)} · ${esc(p.range)}</div>` },
+    { k: 'accused', l: 'Accused', f: p => p.accused }, { k: 'amount', l: '₹', num: 1, f: p => p.amount ? fmtN(+p.amount) : '' }, { k: 'name', l: 'Registered by', h: p => `${esc(p.name)}<div class="small muted">${esc(p.source || 'Direct')}</div>` },
+    { k: 'status', l: 'Status', h: p => `<span class="st ${p.status === 'Closed' ? 'ok' : p.status === 'Returned' ? 'bad' : 'mute'}">${esc(p.status)}</span><div class="small muted">${p.lastBy ? esc(p.lastBy) : ''}</div>` }
+  ], rows.map((p, i) => Object.assign(p, { _i: S.por.indexOf(p) })), { sort: 'porDate', rowClick: p => `openPor(${p._i})`, empty: 'No PORs' });
+}
+function csvPor() { csv(S.por.map(p => ({ PORNo: p.porNo, Date: p.porDate, Offence: p.offence, Range: p.range, Circle: p.circle, Beat: p.beat, Compartment: p.comp, Latitude: p.lat ?? '', Longitude: p.lng ?? '', ActSection: p.act, Accused: p.accused, Seized: p.seized, AreaHa: p.area, AmountRs: p.amount, Description: p.desc, RegisteredBy: p.name, Source: p.source, Status: p.status, LastAction: p.lastBy, History: p.log })), 'por_register'); }
+function openPor(i) {
+  const p = S.por[i]; if (!p) return; S.porCur = p;
+  const kv = (l, v) => v ? `<div><span class="small muted">${l}</span><div>${esc(v)}</div></div>` : '';
+  $('#edBox').innerHTML = `<h3>POR ${esc(p.porNo)} <span class="st ${p.status === 'Closed' ? 'ok' : p.status === 'Returned' ? 'bad' : 'mute'}" style="font-size:13px">${esc(p.status)}</span></h3>
+    <div class="grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 18px">${kv('Date', p.porDate)}${kv('Offence', p.offence)}${kv('Range / circle / beat', [p.range, p.circle, p.beat].filter(Boolean).join(' / '))}${kv('Compartment', p.comp)}
+      ${p.lat != null ? kv('GPS', p.lat.toFixed(5) + ', ' + p.lng.toFixed(5)) : ''}${kv('Act & section', p.act)}${kv('Accused', p.accused)}${kv('Seized', p.seized)}${kv('Area affected (ha)', p.area)}${kv('Amount charged (₹)', p.amount)}
+      ${kv('Registered by', p.name + (p.designation ? ', ' + p.designation : ''))}${kv('From', p.source || 'Direct')}</div>${kv('Description', p.desc)}
+    <h4>Photos</h4><div class="phs">${strip(p.photos, 12, { c: 'POR ' + p.porNo, title: p.offence, x: p, day: p.porDate, t: '' }) || '<span class="muted">No photos</span>'}</div>
+    <h4>History</h4><div style="white-space:pre-line;background:#f4f6f4;border-radius:8px;padding:8px 10px;font-size:13px">${esc(p.log)}</div>
+    ${p.canReview ? `<label>Remarks (needed when returning)</label><textarea id="porRem" rows="2" style="width:100%"></textarea>` : ''}
+    <div class="right" style="margin-top:14px;flex-wrap:wrap;gap:8px">${p.lat != null ? `<a class="btn ghost" target="_blank" href="https://www.google.com/maps?q=${p.lat},${p.lng}">Map</a>` : ''}${p.folder ? `<a class="btn ghost" target="_blank" href="${esc(p.folder)}">Drive folder</a>` : ''}
+      <button class="btn ghost" onclick="closeEd()">Close</button>${p.canReview ? `<button class="btn ghost" onclick="porDo('return')">↩ Return for correction</button>${p.canClose ? `<button class="btn ghost" style="color:#b71c1c" onclick="porDo('close')">■ Close case</button>` : ''}<button class="btn" onclick="porDo('verify')">✓ Verify &amp; forward</button>` : ''}</div>`;
+  $('#ed').classList.add('on'); observePhotos();
+}
+async function porDo(dec) {
+  const p = S.porCur, remark = ($('#porRem') || {}).value || '';
+  if (dec === 'return' && !remark.trim()) { toast('Write what needs to be corrected'); return $('#porRem').focus(); }
+  if (dec === 'close' && !confirm('Close POR ' + p.porNo + '? It cannot be reviewed again after closing.')) return;
+  busy(true);
+  try { await api('porReview', { token: session.token, id: p.id, decision: dec, remark }); toast('POR ' + p.porNo + ': ' + { verify: 'verified', return: 'returned', close: 'closed' }[dec]); closeEd(); S.por = null; rPor(); }
+  catch (e) { toast(e.message, 5000); } finally { busy(false); }
+}
+
 /* ---------- employees ---------- */
+/* ---------- monthly patrol target (beat guards & deputies) ---------- */
+const PATROL_TARGET_KM = 50, TARGET_ROLES = ['beatguard', 'deputy'];
+function monthsIn(from, to) { const a = new Date(from), b = new Date(to); return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1; }
+function targetKm(role) { return TARGET_ROLES.includes(role) ? PATROL_TARGET_KM * monthsIn(S.from, S.to) : null; }
+function tgtCell(r) {
+  if (!r.target) return '<span class="muted">—</span>';
+  const pct = Math.min(100, r.km / r.target * 100), c = pct >= 100 ? '#2e7d32' : pct >= 60 ? '#f9a825' : '#c62828';
+  return `<b>${fmtN(r.km, 1)}</b><span class="muted"> / ${r.target} km</span><div style="height:6px;background:#eceff1;border-radius:4px;margin-top:3px;min-width:90px"><div style="height:100%;width:${pct.toFixed(0)}%;background:${c};border-radius:4px"></div></div>`;
+}
 function empRows(d) {
   const days = daysBetween(S.from, S.to), ix = attIndex(d);
   return d.users.map(u => {
     const mine = a => a.filter(x => x.empId === u.empId);
     const p = mine(d.patrols), all = [...mine(d.attendance), ...p, ...mine(d.inspections), ...mine(d.works), ...mine(d.photos)];
     const last = all.map(x => x.day).sort().pop() || '';
-    return { ...u, present: days.filter(x => onDuty(ix.status(u.empId, x))).length, leave: days.filter(x => ix.status(u.empId, x) === 'L').length, patrols: p.length, km: +p.reduce((a, x) => a + (x.km || 0), 0).toFixed(2), obs: mine(d.observations).length, ins: mine(d.inspections).length, works: mine(d.works).length, photos: mine(d.photos).length, last, days: days.length };
+    return { ...u, present: days.filter(x => onDuty(ix.status(u.empId, x))).length, leave: days.filter(x => ix.status(u.empId, x) === 'L').length, patrols: p.length, km: +p.reduce((a, x) => a + (x.km || 0), 0).toFixed(2), target: targetKm(u.role), obs: mine(d.observations).length, ins: mine(d.inspections).length, works: mine(d.works).length, photos: mine(d.photos).length, last, days: days.length };
   });
 }
 function rEmployees(d) {
   $('#view').innerHTML = `<div class="card"><div class="right" style="justify-content:space-between"><div><h2>Employee activity</h2><p class="sub" style="margin:0">${dLong(S.from)} – ${dLong(S.to)} · click a row to see everything the employee uploaded</p></div><button class="btn ghost" onclick="csvEmp()">⬇ CSV</button></div><div class="tbl" id="tEmp"></div></div>`;
   table('#tEmp', 'emp', [
     { k: 'name', l: 'Employee', h: r => `<b>${esc(r.name)}</b><div class="small muted">${esc(r.designation)} · ${esc(r.empId)}</div>` }, { k: 'beat', l: 'Beat', h: r => `${esc(r.beat)}<div class="small muted">${esc(r.range)}</div>` },
-    { k: 'present', l: 'Days present', num: 1, h: r => `${r.present}<span class="muted"> / ${r.days}</span>` }, { k: 'patrols', l: 'Patrols', num: 1 }, { k: 'km', l: 'Patrol km', num: 1, f: r => fmtN(r.km, 1) },
+    { k: 'present', l: 'Days present', num: 1, h: r => `${r.present}<span class="muted"> / ${r.days}</span>` }, { k: 'patrols', l: 'Patrols', num: 1 }, { k: 'km', l: `Patrol km / target (${PATROL_TARGET_KM} km a month)`, num: 1, h: tgtCell },
     { k: 'obs', l: 'Observations', num: 1 }, { k: 'ins', l: 'Inspections', num: 1 }, { k: 'works', l: 'Works', num: 1 }, { k: 'photos', l: 'Photo uploads', num: 1 },
     { k: 'last', l: 'Last entry', f: r => r.last ? dShort(r.last) : '—' }], empRows(d), { sort: 'name', asc: true, rowClick: r => `openEmp('${esc(r.empId)}')` });
 }
-function csvEmp() { csv(empRows(D()).map(r => ({ EmpID: r.empId, Name: r.name, Designation: r.designation, Range: r.range, Circle: r.circle, Beat: r.beat, DaysPresent: r.present, DaysInPeriod: r.days, Patrols: r.patrols, PatrolKm: r.km, Observations: r.obs, Inspections: r.ins, Works: r.works, PhotoUploads: r.photos, LastEntry: r.last })), `employees_${S.from}_${S.to}`); }
+function csvEmp() { csv(empRows(D()).map(r => ({ EmpID: r.empId, Name: r.name, Designation: r.designation, Range: r.range, Circle: r.circle, Beat: r.beat, DaysPresent: r.present, DaysInPeriod: r.days, Patrols: r.patrols, PatrolKm: r.km, TargetKm: r.target ?? '', TargetPct: r.target ? Math.round(r.km / r.target * 100) : '', Observations: r.obs, Inspections: r.ins, Works: r.works, PhotoUploads: r.photos, LastEntry: r.last })), `employees_${S.from}_${S.to}`); }
 function openEmp(id) {
   const r = S.raw, u = r.users.find(x => x.empId === id) || { name: id };
   const mine = a => a.filter(x => x.empId === id);
@@ -793,6 +855,18 @@ const DEMO_ST = { staff: null, data: {}, role: 'dfo' };
 const DEMO_REV = { AttendanceType: 'type', AtHQ: 'atHQ', OutReason: 'outReason', OutRemarks: 'outRemarks', Teep: 'teep', Range: 'range', Circle: 'circle', Beat: 'beat', PatrolType: 'type', Team: 'team', Purpose: 'purpose',
   Distance_km: 'km', Duration_min: 'minutes', Category: 'category', Detail: 'detail', Count: 'count', Remarks: 'remarks', WorkType: 'workType', WorkName: 'workName', Compartment: 'compartment', Quantity: 'qty', Unit: 'unit',
   Labourers: 'labour', Subject: 'subject', Title: 'title', InspectionDate: 'day', WorkDate: 'day' };
+function demoPors(role, scope) {
+  if (!DEMO_ST.pors) {
+    const st = demoStaff().filter(u => u.Role === 'beatguard'), offs = ['Fire', 'Illegal felling', 'Encroachment', 'Illegal mining', 'Illegal grazing', 'Poaching / snare / trap'], sts = ['Submitted', 'Verified by Deputy Ranger', 'Verified by Range Officer', 'Returned', 'Closed', 'Submitted', 'Verified by Deputy Ranger', 'Closed'];
+    DEMO_ST.pors = sts.map((s, i) => { const u = st[i % st.length], d = new Date(Date.now() - i * 3 * 864e5).toISOString().slice(0, 10);
+      return { id: 'dpor' + i, porNo: `${210 + i}/0${(i % 9) + 1}`, porDate: d, empId: u.EmpID, name: u.Name, designation: u.Designation, range: u.Range, circle: u.Circle, beat: u.Beat, comp: String(1400 + i * 7), lat: 22.2 + i * 0.01, lng: 80.2 + i * 0.01,
+        source: ['Patrol', 'Beat inspection', 'Direct'][i % 3], offence: offs[i % offs.length], act: i % 2 ? 'Indian Forest Act 1927 s.26' : 'MP Van Upaj Vyapar Viniyaman 1969', accused: i % 3 ? 'Ram Singh s/o Shyam Lal, ' + u.Beat : 'Unknown', seized: i % 2 ? '2 axes, 6 teak logs' : '', area: i % 2 ? '' : '1.5', amount: i % 4 ? String(2000 + i * 1500) : '', desc: 'Offence detected during field visit.',
+        photos: ['p' + i + 'a', 'p' + i + 'b'], folder: '', status: s, lastBy: s === 'Submitted' ? '' : 'Reviewer', log: d + ' · ' + u.Name + ' (Beat Guard): Registered' + (s !== 'Submitted' ? '\n' + d + ' · Reviewer: ' + s : '') }; });
+  }
+  const rank = { ranger: 3, sdo: 4, dfo: 5, admin: 5 }[role] || 2, srank = { 'Deputy Ranger': 2, 'Range Officer': 3, SDO: 4, DFO: 5 };
+  DEMO_ST.pors.forEach(p => { const closed = p.status === 'Closed'; p.canReview = !closed; p.canClose = !closed && rank >= 3; p.pending = !closed && (p.status === 'Submitted' || p.status === 'Resubmitted' || (p.status.indexOf('Verified by') === 0 && (srank[p.status.slice(12)] || 1) < rank)); });
+  return DEMO_ST.pors.filter(p => !scope || p.range === scope);
+}
 function demoApi(action, b) {
   if (action === 'login') { if (b.password !== 'demo') throw new Error('Demo mode: use password "demo"'); const r = demoRole(b.id); DEMO_ST.role = r;
     return { token: 'demo', user: { empId: String(b.id).toUpperCase(), name: { admin: 'Office Admin', dfo: 'D. Sharma', sdo: 'S. Verma', ranger: 'Anil Thakur' }[r], role: r, roleLabel: ROLE_NAMES[r], range: r === 'ranger' ? 'North Range' : '' } }; }
@@ -800,6 +874,8 @@ function demoApi(action, b) {
   if (action === 'logout') return {};
   if (action === 'photo') { const images = {}; b.ids.forEach(id => images[id] = demoImg(id)); return { images }; }
   if (action === 'adminUsers') return { users: demoStaff().filter(u => !scope || u.Range === scope), canEdit: role === 'admin' };
+  if (action === 'porList') return { pors: demoPors(role, scope) };
+  if (action === 'porReview') { const p = DEMO_ST.pors.find(x => x.id === b.id); const lab = ROLE_NAMES[role]; p.status = b.decision === 'verify' ? 'Verified by ' + lab : b.decision === 'return' ? 'Returned' : 'Closed'; p.lastBy = 'You (' + lab + ')'; p.log += '\n' + new Date().toLocaleString('en-IN') + ' · You (' + lab + '): ' + { verify: 'Verified', return: 'Returned for correction', close: 'Closed' }[b.decision] + (b.remark ? ' — ' + b.remark : ''); p.pending = false; p.canReview = false; return { status: p.status }; }
   if (action === 'adminSetPasswords') { if (role !== 'admin') throw new Error('Only Admin can edit data.'); return { set: demoStaff().filter(u => b.empIds.includes(u.EmpID)).map(u => ({ EmpID: u.EmpID, Name: u.Name, Designation: u.Designation, Mobile: u.Mobile, Password: b.password || String(100000 + Math.floor(Math.random() * 900000)) })) }; }
   if (action === 'adminSaveUser') { if (role !== 'admin') throw new Error('Only Admin can edit data.'); const st = demoStaff(); const v = Object.assign({}, b.user); const i = st.findIndex(u => u.EmpID.toUpperCase() === v.EmpID.toUpperCase());
     if (i >= 0) { if (b.isNew) throw new Error('Employee ID ' + v.EmpID + ' already exists'); st[i] = Object.assign(st[i], v, b.resetPassword ? { PasswordSet: false } : {}); } else st.push(Object.assign(v, { PasswordSet: false })); DEMO_ST.data = {}; return { saved: true }; }

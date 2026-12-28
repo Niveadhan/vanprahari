@@ -75,6 +75,15 @@ textarea{min-height:70px;resize:vertical}
 .st{font-size:12px;font-weight:700;padding:3px 8px;border-radius:12px;background:#fff1dc;color:var(--am);white-space:nowrap}
 .st.ok{background:var(--g3);color:var(--g)}
 .st.err{background:#fde8e6;color:var(--rd)}
+.st.blue{background:#e3f0fd;color:#1565c0}
+.pchk{display:flex;gap:8px;align-items:center;margin:12px 0 4px;font-weight:700;color:var(--rd)}
+.pchk input{width:22px;height:22px;margin:0}
+.porbox{border:1.5px dashed #e8a29b;border-radius:12px;padding:4px 10px 10px;margin-top:6px;background:#fff8f7}
+.tgt{margin-bottom:12px}.tgt .bar{height:10px;border-radius:6px;background:#e7ece8;overflow:hidden;margin-top:6px}.tgt .bar i{display:block;height:100%;background:var(--g);border-radius:6px}
+.tgt.done .bar i{background:#2e7d32}.tgt small{color:#5b6b60}
+.plog{white-space:pre-line;font-size:13px;background:#f4f6f4;border-radius:10px;padding:8px 10px}
+.locbtn{width:44px;height:44px;border-radius:50%!important;background:#fff;border:0;font-size:22px;line-height:44px;text-align:center;box-shadow:0 1px 5px #0005;cursor:pointer;color:#455a64;padding:0}
+.locbtn.on{color:#1e88e5}.locbtn.wait{animation:lpulse 1s infinite}@keyframes lpulse{50%{opacity:.4}}
 .ins h3{display:flex;justify-content:space-between;align-items:center}
 .ins .req{font-size:12px;color:var(--rd);font-weight:600}
 .ins.done{border-color:var(--g2)}
@@ -192,6 +201,7 @@ textarea{min-height:70px;resize:vertical}
       <input id="lg-pw" type="password" autocomplete="current-password">
       <div class="row" style="margin-top:6px"><label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:500"><input type="checkbox" id="lg-show" style="width:auto"> <span data-i18n="showPw"></span></label></div>
       <div class="row"><button class="btn" id="lg-btn" onclick="doLogin()" data-i18n="login"></button></div>
+      <div class="row"><button class="btn ghost" onclick="openOtp('login')">📱 <span data-i18n="otpLogin"></span></button></div>
       <button class="link" onclick="openOtp()" data-i18n="forgot"></button>
     </div>
   </div>
@@ -199,7 +209,7 @@ textarea{min-height:70px;resize:vertical}
 
 <!-- ============ OTP / SET PASSWORD ============ -->
 <section class="screen" id="s-otp">
-  <div class="top"><button class="ib" onclick="goBack()">←</button><h1 data-i18n="setPwTitle"></h1></div>
+  <div class="top"><button class="ib" onclick="goBack()">←</button><h1 id="ot-title" data-i18n="setPwTitle"></h1></div>
   <div class="wrap">
     <div class="card" id="otp1">
       <p class="muted" data-i18n="otpHelp"></p>
@@ -211,12 +221,12 @@ textarea{min-height:70px;resize:vertical}
       <p class="muted" id="ot-sent"></p>
       <label data-i18n="otp"></label>
       <input id="ot-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-      <label data-i18n="newPw"></label>
+      <div id="ot-pwBox"><label data-i18n="newPw"></label>
       <input id="ot-pw" type="password" autocomplete="new-password">
       <label data-i18n="confirmPw"></label>
       <input id="ot-pw2" type="password" autocomplete="new-password">
-      <p class="muted" data-i18n="pwRule"></p>
-      <div class="row"><button class="btn" id="ot-set" onclick="resetPw()" data-i18n="setPw"></button></div>
+      <p class="muted" data-i18n="pwRule"></p></div>
+      <div class="row"><button class="btn" id="ot-set" onclick="resetPw()"></button></div>
       <button class="link" id="ot-resend" onclick="sendOtp(true)" disabled></button>
     </div>
   </div>
@@ -255,16 +265,43 @@ textarea{min-height:70px;resize:vertical}
       <div class="tile" data-r="field" onclick="openWorks()"><span class="ic">🛠️</span><span data-i18n="works"></span></div>
       <div class="tile" data-r="field" onclick="openPhotos()"><span class="ic">📷</span><span data-i18n="photos"></span></div>
       <div class="tile" data-r="all" onclick="openGis()"><span class="ic">🗺️</span><span data-i18n="gis"></span></div>
+      <div class="tile" data-r="all" onclick="openPor()"><span class="ic">📋</span><span data-i18n="por"></span><small id="h-porn" class="muted"></small></div>
       <div class="tile wide" data-r="dash" onclick="openDash()"><span class="ic">📊</span><span data-i18n="dashboard"></span></div>
     </div>
     <div id="h-active" class="banner hide" style="margin-top:12px" onclick="show('s-patrol-active')"></div>
+    <div id="h-target" class="card tgt hide" style="margin-top:12px" onclick="openPatrol()"></div>
   </div>
 </section>
+
+<!-- ============ POR REGISTER ============ -->
+<section class="screen" id="s-por">
+  <div class="top"><button class="ib" onclick="goBack()">←</button><h1 data-i18n="porReg"></h1><button class="ib" onclick="loadPors()" aria-label="Refresh">⟳</button></div>
+  <div class="wrap">
+    <div class="seg" id="por-tabs">
+      <button type="button" data-m="mine" class="on"><b data-i18n="porMine"></b><small id="por-mc"></small></button>
+      <button type="button" data-m="review"><b data-i18n="porReview"></b><small id="por-rc"></small></button>
+    </div>
+    <button class="btn" onclick="openPorNew()" id="por-newbtn">＋ <span data-i18n="porNew"></span></button>
+    <div class="card" style="margin-top:12px"><div class="list" id="por-list"></div></div>
+  </div>
+</section>
+<section class="screen" id="s-por-new">
+  <div class="top"><button class="ib" onclick="goBack()">←</button><h1 id="pn-title" data-i18n="porNew"></h1></div>
+  <div class="wrap">
+    <div class="card"><div id="pn-loc"></div><div id="pn-f"></div>
+      <label><span data-i18n="photosH"></span> *</label><div id="pn-photos"></div>
+      <div id="pn-noteBox" class="hide"><label data-i18n="porNote"></label><input id="pn-note"></div>
+    </div>
+    <button class="btn" onclick="submitPor()" data-i18n="submit"></button>
+  </div>
+</section>
+<div class="ov" id="por-ov"><div class="sheet" id="por-box"></div></div>
 
 <!-- ============ PATROL LIST ============ -->
 <section class="screen" id="s-patrol">
   <div class="top"><button class="ib" onclick="goBack()">←</button><h1 data-i18n="patrol"></h1></div>
   <div class="wrap">
+    <div id="pt-target" class="card tgt hide"></div>
     <button class="btn" onclick="openPatrolStart()">▶ <span data-i18n="startPatrol"></span></button>
     <div class="card" style="margin-top:12px"><h3 data-i18n="pastPatrols"></h3><div class="list" id="pt-list"></div></div>
   </div>
@@ -293,6 +330,7 @@ textarea{min-height:70px;resize:vertical}
 <section class="screen" id="s-patrol-active">
   <div class="top"><h1><span class="rec" id="pa-rec"></span><span data-i18n="patrolOn"></span></h1><button class="ib" id="pa-layer" onclick="cycleLayer('active')">🗺</button></div>
   <div class="wrap">
+    <p class="muted" id="pa-bg" style="margin:0 0 8px;font-size:13px"></p>
     <div id="pa-map" class="map"></div>
     <div class="stats">
       <div class="stat"><b id="pa-dist">0.00</b><small data-i18n="distKm"></small></div>
@@ -461,6 +499,7 @@ textarea{min-height:70px;resize:vertical}
   <label data-i18n="count"></label><input id="ob-count" inputmode="numeric">
   <label data-i18n="remarks"></label><textarea id="ob-rem" rows="2"></textarea>
   <label data-i18n="photosH"></label><div id="ob-photos"></div>
+  <div id="ob-por"></div>
   <div class="row"><button class="btn ghost sm" onclick="closeObs()" data-i18n="cancel"></button><button class="btn sm" onclick="saveObs()" data-i18n="save"></button></div>
 </div></div>
 
@@ -496,7 +535,9 @@ textarea{min-height:70px;resize:vertical}
 const CONFIG = {
   API_URL: (window.VP_CONFIG && window.VP_CONFIG.API_URL) || '',
   APP: 'MP-Patrol',
-  VERSION: '1.4.0'
+  VERSION: '1.5.0',
+  PATROL_TARGET_KM: 50,                 // monthly patrol distance target
+  TARGET_ROLES: ['beatguard', 'deputy']
 };
 
 /* ---------------- helpers ---------------- */
@@ -575,6 +616,14 @@ en: {
  gpsFail:'Could not get GPS. Turn on Location and try outdoors', processing:'Stamping photo…',
  startPatrol:'Start new patrol', patrolType:'Patrol type', team:'Team members', purpose:'Purpose', start:'Start patrol', patrolTip:'Keep the screen on during patrol. Tracking works without internet; the track uploads later.',
  patrolOn:'Patrol in progress', pause:'❚❚ Pause', resume:'▶ Resume', stop:'End', center:'Me', addObs:'Add observation', observations:'Observations',
+ otpLogin:'Login with OTP (SMS)', por:'POR', porReg:'POR register (forest offences)', porMine:'My PORs', porReview:'To review', porNew:'New POR', porEdit:'Correct & resubmit POR', porIssued:'POR issued (forest offence case registered)',
+ porNo:'POR number', porDate:'POR date', porOff:'Offence', porAct:'Act & section', porActPh:'e.g. Indian Forest Act 1927 s.26 / WPA 1972 s.9', porAcc:'Accused (name, father’s name, village)', porSeized:'Seized items / vehicle',
+ porArea:'Area affected (ha)', porAmt:'Amount charged / compensation (₹)', porDesc:'Description of offence', porNote:'What did you correct?', porNeedNo:'Enter the POR number', porNeedPhoto:'Add at least one photo of the offence',
+ porNone:'No PORs yet', porPendUp:'Waiting to upload', porNeedNet:'Internet needed to load the POR register', porFrom:'From', porComp:'Compartment', porBy:'Registered by', porLog:'History', porPhotos:'Photos',
+ porRemark:'Remarks (needed when returning)', porVerify:'✓ Verify & forward', porReturn:'↩ Return for correction', porClose:'■ Close case', porDone:'Saved', porCorrect:'✎ Correct & resubmit',
+ 'ps.Submitted':'Submitted', 'ps.Resubmitted':'Corrected – resubmitted', 'ps.Returned':'Returned for correction', 'ps.Closed':'Closed', 'ps.Verified':'Verified',
+ 'ob.transport':'Illegal transport', srcPatrol:'Patrol', srcInspection:'Beat inspection', srcDirect:'Direct entry',
+ tgtTitle:'Patrol target this month', tgtLeft:'km to go', tgtDone:'Target achieved ✓', bgNative:'GPS keeps recording when the phone is locked (see the MP-Patrol notification).', bgWeb:'Browser version: keep the screen on during patrol. Install the MP-Patrol app to record with the phone locked.', bgDenied:'Allow location “All the time” / background for MP-Patrol in phone settings.', myLoc:'My location',
  distKm:'km', duration:'time', points:'points', accuracy:'GPS ±m', confirmStop:'End this patrol and save?', endFirst:'End the patrol first', patrolSaved:'Patrol saved',
  obsCat:'Category', detail:'Species / details', count:'Count', exportKml:'Download KML', openGmaps:'Open in Google Maps', pastPatrols:'Previous patrols', noPatrols:'No patrols yet',
  activePatrol:'A patrol is in progress — tap to open', waitingGps:'Waiting for GPS fix…', gpsWeak:'Weak GPS — point skipped',
@@ -650,6 +699,14 @@ hi: {
  gpsFail:'GPS नहीं मिला। लोकेशन चालू करें और खुले में प्रयास करें', processing:'फ़ोटो पर GPS अंकित हो रहा है…',
  startPatrol:'नई गश्त शुरू करें', patrolType:'गश्त का प्रकार', team:'दल के सदस्य', purpose:'उद्देश्य', start:'गश्त शुरू करें', patrolTip:'गश्त के दौरान स्क्रीन चालू रखें। ट्रैकिंग बिना इंटरनेट के चलती है; ट्रैक बाद में अपलोड होगा।',
  patrolOn:'गश्त जारी है', pause:'❚❚ रोकें', resume:'▶ फिर शुरू', stop:'समाप्त', center:'मैं', addObs:'अवलोकन जोड़ें', observations:'अवलोकन',
+ otpLogin:'OTP (SMS) से लॉगिन', por:'POR', porReg:'POR रजिस्टर (वन अपराध)', porMine:'मेरे POR', porReview:'समीक्षा हेतु', porNew:'नया POR', porEdit:'POR सुधार कर पुनः जमा करें', porIssued:'POR जारी (वन अपराध प्रकरण दर्ज)',
+ porNo:'POR क्रमांक', porDate:'POR दिनांक', porOff:'अपराध', porAct:'अधिनियम व धारा', porActPh:'जैसे भारतीय वन अधिनियम 1927 धारा 26 / वन्यप्राणी अधिनियम 1972 धारा 9', porAcc:'आरोपी (नाम, पिता का नाम, ग्राम)', porSeized:'जप्त सामग्री / वाहन',
+ porArea:'प्रभावित क्षेत्र (हे.)', porAmt:'वसूली / क्षतिपूर्ति राशि (₹)', porDesc:'अपराध का विवरण', porNote:'क्या सुधार किया?', porNeedNo:'POR क्रमांक लिखें', porNeedPhoto:'अपराध का कम से कम एक फोटो जोड़ें',
+ porNone:'अभी कोई POR नहीं', porPendUp:'अपलोड बाकी', porNeedNet:'POR रजिस्टर देखने के लिए इंटरनेट चाहिए', porFrom:'स्रोत', porComp:'कक्ष', porBy:'दर्ज कर्ता', porLog:'कार्यवाही विवरण', porPhotos:'फोटो',
+ porRemark:'टिप्पणी (वापस करने पर आवश्यक)', porVerify:'✓ सत्यापित कर आगे भेजें', porReturn:'↩ सुधार हेतु वापस', porClose:'■ प्रकरण बंद करें', porDone:'सहेजा गया', porCorrect:'✎ सुधार कर पुनः जमा करें',
+ 'ps.Submitted':'जमा', 'ps.Resubmitted':'सुधार कर पुनः जमा', 'ps.Returned':'सुधार हेतु वापस', 'ps.Closed':'बंद', 'ps.Verified':'सत्यापित',
+ 'ob.transport':'अवैध परिवहन', srcPatrol:'गश्त', srcInspection:'बीट निरीक्षण', srcDirect:'सीधी प्रविष्टि',
+ tgtTitle:'इस माह गश्त लक्ष्य', tgtLeft:'कि.मी. शेष', tgtDone:'लक्ष्य पूरा ✓', bgNative:'फ़ोन लॉक होने पर भी GPS रिकॉर्ड होता रहेगा (MP-Patrol सूचना देखें)।', bgWeb:'ब्राउज़र संस्करण: गश्त के दौरान स्क्रीन चालू रखें। फ़ोन लॉक में रिकॉर्डिंग हेतु MP-Patrol ऐप इंस्टॉल करें।', bgDenied:'फ़ोन सेटिंग में MP-Patrol को लोकेशन “हमेशा अनुमति” दें।', myLoc:'मेरा स्थान',
  distKm:'कि.मी.', duration:'समय', points:'बिंदु', accuracy:'GPS ±मी', confirmStop:'यह गश्त समाप्त कर सहेजें?', endFirst:'पहले गश्त समाप्त करें', patrolSaved:'गश्त सहेजी गई',
  obsCat:'श्रेणी', detail:'प्रजाति / विवरण', count:'संख्या', exportKml:'KML डाउनलोड', openGmaps:'Google Maps में खोलें', pastPatrols:'पिछली गश्तें', noPatrols:'अभी कोई गश्त नहीं',
  activePatrol:'गश्त जारी है — खोलने के लिए छुएँ', waitingGps:'GPS की प्रतीक्षा…', gpsWeak:'GPS कमज़ोर — बिंदु छोड़ा',
@@ -849,7 +906,7 @@ function locSel(el, onChange) {
   b.onchange = () => onChange && onChange();
   const u = user(); const last = LS.get('lastLoc', {});
   const pre = (u.range ? u : last);
-  if (pre.range) { r.value = pre.range; fillC(); c.value = pre.circle || ''; fillB(); b.value = pre.beat || ''; } else { fillC(); fillB(); }
+  if (pre.range) { r.value = pre.range; fillC(); const cs = String(pre.circle || '').split(/[,;\/]/).map(x => x.trim()); c.value = cs.find(x => [...c.options].some(o => o.value === x)) || ''; fillB(); b.value = pre.beat || ''; } else { fillC(); fillB(); }
   return {
     get: () => ({ range: r.value, circle: c.value, beat: b.value }),
     valid: () => !!(r.value && c.value && b.value),
@@ -1005,6 +1062,18 @@ setInterval(() => trySync(), 90000);
 /* ---------------- LOGIN / OTP ---------------- */
 $('#lg-show').onchange = e => { $('#lg-pw').type = e.target.checked ? 'text' : 'password'; };
 $('#lg-pw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+async function otpLogin() {
+  const id = $('#ot-id').value.trim(), otp = $('#ot-code').value.trim();
+  if (!otp) return toast(t('fillAll'));
+  let r;
+  if (!apiUrl()) { if (otp !== '123456') return toast('Wrong OTP'); r = { token: 'demo', user: demoUser(id) }; }
+  else { busy(true); try { r = await api('loginOtp', { id, otp, portal: PORTAL }); if (r.masters) LS.set('masters', r.masters); } catch (e) { busy(false); return toast(e.message, 4000); } busy(false); }
+  const ro = (r.user.role || 'beatguard').toLowerCase();
+  if (PORTAL === 'officer' && !DASH_ROLES.includes(ro)) return toast(t('notOfficer') + ` (${t('r.' + ro)})`, 4500);
+  session = { token: r.token, user: r.user }; LS.set('session', session); $('#ot-code').value = ''; $('#lg-id').value = id;
+  if (PORTAL === 'officer') return openDash();
+  enterHome();
+}
 async function doLogin() {
   const id = $('#lg-id').value.trim(), pw = $('#lg-pw').value;
   if (!id || !pw) return toast(t('fillAll'));
@@ -1053,7 +1122,14 @@ async function changePw() {
   if (then === 'home') return enterHome();
   goBack();
 }
-function openOtp() { $('#otp1').classList.remove('hide'); $('#otp2').classList.add('hide'); $('#ot-id').value = $('#lg-id').value; show('s-otp'); }
+let OTPMODE = 'reset';
+function openOtp(mode) {
+  OTPMODE = mode === 'login' ? 'login' : 'reset';
+  $('#ot-title').textContent = t(OTPMODE === 'login' ? 'otpLogin' : 'setPwTitle');
+  $('#ot-set').textContent = t(OTPMODE === 'login' ? 'login' : 'setPw');
+  $('#ot-pwBox').classList.toggle('hide', OTPMODE === 'login');
+  $('#otp1').classList.remove('hide'); $('#otp2').classList.add('hide'); $('#ot-id').value = $('#lg-id').value; $('#ot-code').value = ''; show('s-otp');
+}
 let otpTimer;
 async function sendOtp(again) {
   const id = $('#ot-id').value.trim(); if (!id) return toast(t('fillAll'));
@@ -1069,6 +1145,7 @@ async function sendOtp(again) {
   } catch (e) { toast(e.message, 4000); } finally { busy(false); }
 }
 async function resetPw() {
+  if (OTPMODE === 'login') return otpLogin();
   const id = $('#ot-id').value.trim(), otp = $('#ot-code').value.trim(), p1 = $('#ot-pw').value, p2 = $('#ot-pw2').value;
   if (!otp || !p1) return toast(t('fillAll'));
   if (p1.length < 6) return toast(t('pwShort'));
@@ -1099,10 +1176,156 @@ ONSHOW['s-home'] = async () => {
   $('#demoBanner2').classList.toggle('hide', !!apiUrl());
   const ap = await idb.get('kv', 'activePatrol');
   $('#h-active').classList.toggle('hide', !ap); $('#h-active').textContent = '🔴 ' + t('activePatrol');
-  updateBadge();
+  renderTarget($('#h-target'));
+  updateBadge(); porCount();
 };
+/* ---- monthly patrol distance target (beat guards & deputies) ---- */
+async function monthKm() {
+  const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  let m = 0; try { (await idb.all('patrols')).forEach(p => { if (p.start >= m0) m += p.distance || 0; }); } catch (e) {}
+  try { const ap = P || await idb.get('kv', 'activePatrol'); if (ap && ap.start >= m0 && !ap.end) m += ap.distance || 0; } catch (e) {}
+  return m / 1000;
+}
+async function renderTarget(el) {
+  if (!el) return; const on = CONFIG.TARGET_ROLES.includes(role()); el.classList.toggle('hide', !on); if (!on) return;
+  const km = await monthKm(), T0 = CONFIG.PATROL_TARGET_KM, pct = Math.min(100, km / T0 * 100), done = km >= T0;
+  el.classList.toggle('done', done);
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b>🎯 ${esc(t('tgtTitle'))}</b><span><b style="font-size:20px">${km.toFixed(1)}</b> / ${T0} km</span></div>
+    <div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><small>${done ? esc(t('tgtDone')) : (T0 - km).toFixed(1) + ' ' + esc(t('tgtLeft'))} · ${esc(new Date().toLocaleDateString(LANG === 'hi' ? 'hi-IN' : 'en-IN', { month: 'long', year: 'numeric' }))}</small>`;
+}
 ONSHOW['s-login'] = () => { $('#demoBanner1').classList.toggle('hide', !!apiUrl()); setPortal(PORTAL); checkConn(); };
 $$('#portal button').forEach(b => b.onclick = () => setPortal(b.dataset.p));
+
+/* ---------------- POR (Preliminary Offence Report / वन अपराध प्रकरण) ---------------- */
+const OFF = ['fire', 'felling', 'encroach', 'mining', 'poaching', 'grazing', 'transport', 'other'];
+const offOf = cat => OFF.includes(cat) ? cat : 'other';
+const POR_REV_ROLES = ['deputy', 'ranger', 'sdo', 'dfo', 'admin'];
+function porFields(el, def = {}) {
+  el.innerHTML = `<div class="grid2"><div><label>${esc(t('porNo'))} *</label><input data-p="porNo"></div><div><label>${esc(t('porDate'))}</label><input data-p="porDate" type="date"></div></div>
+    <label>${esc(t('porOff'))}</label><select data-p="offence">${OFF.map(k => `<option value="${k}">${esc(t('ob.' + k))}</option>`).join('')}</select>
+    <label>${esc(t('porAct'))}</label><input data-p="act" placeholder="${esc(t('porActPh'))}">
+    <label>${esc(t('porAcc'))}</label><textarea data-p="accused" rows="2"></textarea>
+    <label>${esc(t('porSeized'))}</label><input data-p="seized">
+    <div class="grid2"><div><label>${esc(t('porArea'))}</label><input data-p="area" inputmode="decimal"></div><div><label>${esc(t('porAmt'))}</label><input data-p="amount" inputmode="decimal"></div></div>
+    <label>${esc(t('porDesc'))}</label><textarea data-p="desc" rows="2"></textarea>`;
+  const f = k => $(`[data-p=${k}]`, el);
+  f('porDate').value = def.porDate || isoDay(new Date());
+  ['porNo', 'offence', 'act', 'accused', 'seized', 'area', 'amount', 'desc'].forEach(k => { if (def[k] != null && def[k] !== '') f(k).value = def[k]; });
+  return {
+    get: () => ({ porNo: f('porNo').value.trim(), porDate: f('porDate').value, offence: f('offence').value, offenceLabel: T.en['ob.' + f('offence').value], act: f('act').value.trim(), accused: f('accused').value.trim(),
+      seized: f('seized').value.trim(), area: f('area').value.trim(), amount: f('amount').value.trim(), desc: f('desc').value.trim() }),
+    setOff(v) { f('offence').value = v; }
+  };
+}
+/* "POR issued" tick-box used inside patrol observations and beat-inspection entries */
+function porToggle(el, defOff) {
+  el.innerHTML = `<label class="pchk"><input type="checkbox"> 📋 ${esc(t('porIssued'))}</label><div class="porbox hide"></div>`;
+  const cb = $('input', el), box = $('.porbox', el); let pf = null, touched = false;
+  cb.onchange = () => { box.classList.toggle('hide', !cb.checked); if (cb.checked && !pf) { pf = porFields(box, { offence: defOff() }); $('[data-p=offence]', box).onchange = () => touched = true; setTimeout(() => $('[data-p=porNo]', box).focus(), 50); } };
+  return { on: () => cb.checked, get: () => pf ? pf.get() : {}, syncOff() { if (pf && !touched) pf.setOff(defOff()); } };
+}
+async function queuePor(x) {
+  const rec = baseRecord('por', x.loc); const g = x.gps || {}; const cp = compAt(g.lat, g.lng);
+  rec.gps = g; rec.photos = x.photos || []; rec.source = x.source; rec.sourceId = x.sourceId || '';
+  rec.por = Object.assign({}, x.por, { comp: cp ? cp.c : (x.por.comp || '') });
+  if (x.uid) { rec.uid = x.uid; rec.resubmit = true; }
+  await enqueue(rec, `POR ${rec.por.porNo} — ${t('ob.' + rec.por.offence)} — ${(x.loc || {}).beat || ''}`);
+}
+let PORS = { mine: [], review: [], tab: 'mine', cur: null };
+function openPor() { show('s-por'); }
+const canReviewPor = () => POR_REV_ROLES.includes(role());
+ONSHOW['s-por'] = () => {
+  $('#por-tabs').classList.toggle('hide', !canReviewPor());
+  $('#por-newbtn').classList.toggle('hide', !FIELD_ROLES.includes(role()));
+  $$('#por-tabs button').forEach(b => b.onclick = () => { PORS.tab = b.dataset.m; renderPors(); });
+  if (!canReviewPor()) PORS.tab = 'mine';
+  renderPors(); loadPors();
+};
+RERENDER['s-por'] = () => renderPors();
+async function loadPors() {
+  if (!session || session.token === 'demo' || !apiUrl()) { PORS.mine = demoPors(); PORS.review = canReviewPor() ? demoPors(true) : []; return renderPors(); }
+  if (!navigator.onLine) { renderPors(t('porNeedNet')); return; }
+  try {
+    const r = await api('porList', { token: session.token, mode: 'all' });
+    PORS.mine = r.pors.filter(p => p.own); PORS.review = r.pors.filter(p => !p.own);
+    LS.set('porCache', { mine: PORS.mine, review: PORS.review, at: Date.now() }); renderPors(); porCount(true);
+  } catch (e) { if (e.code === 'AUTH') return; renderPors(e.message); }
+}
+function porStatus(st) { if (!st) return ''; if (st.indexOf('Verified by') === 0) return t('ps.Verified') + ' – ' + t('r.' + ({ 'Deputy Ranger': 'deputy', 'Range Officer': 'ranger', 'SDO': 'sdo', 'DFO': 'dfo', 'Admin': 'admin' }[st.slice(12)] || 'deputy')); return T[LANG]['ps.' + st] ? t('ps.' + st) : st; }
+const porCls = st => st === 'Closed' ? 'ok' : st === 'Returned' ? 'err' : st.indexOf('Verified') === 0 ? 'blue' : '';
+async function renderPors(msg) {
+  if (!PORS.mine.length && !PORS.review.length) { const c = LS.get('porCache'); if (c) { PORS.mine = c.mine || []; PORS.review = c.review || []; } }
+  const pend = (await idb.all('outbox')).filter(r => r.kind === 'por' && !r.resubmit);
+  const tab = PORS.tab, list = tab === 'mine' ? PORS.mine : PORS.review.filter(p => p.pending || p.canReview);
+  $$('#por-tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === tab));
+  $('#por-mc').textContent = PORS.mine.length + pend.length ? `${PORS.mine.length + pend.length}` : '';
+  const rc = PORS.review.filter(p => p.pending).length; $('#por-rc').textContent = rc ? `🔴 ${rc}` : '';
+  const row = (p, i) => `<div class="it" onclick="porOpen('${tab}',${i})"><div><b>POR ${esc(p.porNo)}</b> · ${esc(t('ob.' + offKey(p.offence)))}${p.pending ? ' 🔴' : ''}<small>${esc(p.porDate)} • ${esc(p.beat)}${p.comp ? ' • ' + esc(t('porComp')) + ' ' + esc(p.comp) : ''}${tab === 'review' ? ' • ' + esc(p.name) : ''}</small></div><span class="st ${porCls(p.status)}">${esc(porStatus(p.status))}</span></div>`;
+  const local = tab === 'mine' ? pend.map(r => `<div class="it"><div><b>POR ${esc(r.por.porNo)}</b> · ${esc(t('ob.' + r.por.offence))}<small>${esc(r.por.porDate)} • ${esc(r.loc.beat)}</small></div><span class="st">⬆ ${esc(t('porPendUp'))}</span></div>`).join('') : '';
+  $('#por-list').innerHTML = (msg ? `<p class="muted">${esc(msg)}</p>` : '') + (local + list.map(row).join('') || `<p class="muted">${esc(t('porNone'))}</p>`);
+}
+const offKey = label => OFF.includes(label) ? label : (OFF.find(x => T.en['ob.' + x] === label) || 'other');
+async function porCount(fromList) {
+  const el = $('#h-porn'); if (!el) return;
+  if (!fromList) { const c = LS.get('porCache'); if (c) { PORS.review = c.review || []; } }
+  const n = canReviewPor() ? (PORS.review || []).filter(p => p.pending).length : 0;
+  el.textContent = n ? `🔴 ${n} ${t('porReview')}` : '';
+}
+function porOpen(tab, i) {
+  const p = tab === 'mine' ? PORS.mine[i] : PORS.review.filter(x => x.pending || x.canReview)[i]; if (!p) return; PORS.cur = p;
+  const kv = (k, v) => v ? `<span>${esc(t(k))}</span><b>${esc(v)}</b>` : '';
+  $('#por-box').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">POR ${esc(p.porNo)}</h3><button class="btn ghost sm" style="flex:none" onclick="porCloseOv()">✕</button></div>
+    <p><span class="st ${porCls(p.status)}">${esc(porStatus(p.status))}</span></p>
+    <div class="kv">${kv('porDate', p.porDate)}${kv('porOff', t('ob.' + offKey(p.offence)))}${kv('range', p.range)}${kv('circle', p.circle)}${kv('beat', p.beat)}${kv('porComp', p.comp)}
+      ${p.lat != null ? `<span>GPS</span><b>${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</b>` : ''}${kv('porAct', p.act)}${kv('porAcc', p.accused)}${kv('porSeized', p.seized)}${kv('porArea', p.area)}${kv('porAmt', p.amount)}${kv('porDesc', p.desc)}
+      ${kv('porBy', p.name + (p.designation ? ', ' + p.designation : ''))}${kv('porFrom', t({ Patrol: 'srcPatrol', 'Beat inspection': 'srcInspection' }[p.source] || 'srcDirect'))}</div>
+    <h4>${esc(t('porPhotos'))} (${p.photos.length})</h4><div class="thumbs" id="por-th"></div>
+    <h4>${esc(t('porLog'))}</h4><div class="plog">${esc(p.log)}</div>
+    ${p.canReview ? `<label>${esc(t('porRemark'))}</label><textarea id="por-rem" rows="2"></textarea>
+      <div class="row"><button class="btn" onclick="porAct('verify')">${esc(t('porVerify'))}</button></div>
+      <div class="row"><button class="btn ghost" onclick="porAct('return')">${esc(t('porReturn'))}</button>${p.canClose ? `<button class="btn red" onclick="porAct('close')">${esc(t('porClose'))}</button>` : ''}</div>` : ''}
+    ${p.canEdit ? `<div class="row"><button class="btn" onclick="porCloseOv();openPorNew(PORS.cur)">${esc(t('porCorrect'))}</button></div>` : ''}`;
+  $('#por-ov').classList.add('on');
+  if (p.photos.length && canReviewPor() && session && session.token !== 'demo') api('photo', { token: session.token, ids: p.photos.slice(0, 12) }).then(r => {
+    $('#por-th').innerHTML = p.photos.map(id => r.images[id] ? `<div class="thumb"><img src="${r.images[id]}" alt=""></div>` : '').join('');
+  }).catch(() => {});
+}
+function porCloseOv() { $('#por-ov').classList.remove('on'); }
+async function porAct(dec) {
+  const p = PORS.cur, remark = ($('#por-rem') || {}).value || '';
+  if (dec === 'return' && !remark.trim()) { $('#por-rem').focus(); return toast(t('porRemark')); }
+  if (!(await ask({ verify: t('porVerify'), return: t('porReturn'), close: t('porClose') }[dec] + ' — POR ' + p.porNo + '?'))) return;
+  if (session.token === 'demo') { p.status = dec === 'verify' ? 'Verified by ' + { deputy: 'Deputy Ranger', ranger: 'Range Officer', sdo: 'SDO', dfo: 'DFO', admin: 'Admin' }[role()] : dec === 'return' ? 'Returned' : 'Closed'; p.pending = false; p.canReview = dec !== 'close' && dec !== 'return' ? false : false; porCloseOv(); toast(t('porDone')); return renderPors(); }
+  busy(true);
+  try { await api('porReview', { token: session.token, id: p.id, decision: dec, remark }); porCloseOv(); toast(t('porDone')); await loadPors(); }
+  catch (e) { toast(e.message, 4000); } finally { busy(false); }
+}
+let pnLoc, pnF, pnBox, pnEdit = null;
+function openPorNew(edit) { pnEdit = edit && edit.id ? edit : null; show('s-por-new'); }
+ONSHOW['s-por-new'] = () => {
+  const e = pnEdit;
+  $('#pn-title').textContent = t(e ? 'porEdit' : 'porNew');
+  pnLoc = locSel($('#pn-loc'));
+  if (e) { const sel = (c, v) => { const o = $(c, $('#pn-loc')); o.value = v; o.dispatchEvent(new Event('change')); }; sel('.r', e.range); sel('.c', e.circle); sel('.b', e.beat); }
+  pnF = porFields($('#pn-f'), e ? { porNo: e.porNo, porDate: e.porDate, offence: offKey(e.offence), act: e.act, accused: e.accused, seized: e.seized, area: e.area, amount: e.amount, desc: e.desc } : {});
+  pnBox = photoBox($('#pn-photos'), { teep: () => { const v = pnF.get(), l = pnLoc.get(); return `POR ${v.porNo} — ${T.en['ob.' + v.offence]} — ${l.beat}`; } });
+  $('#pn-noteBox').classList.toggle('hide', !e); $('#pn-note').value = '';
+};
+async function submitPor() {
+  if (!pnLoc.valid()) return toast(t('needLoc'));
+  const v = pnF.get(); if (!v.porNo) return toast(t('porNeedNo'));
+  if (!pnEdit && !pnBox.count()) return toast(t('porNeedPhoto'));
+  const ph = pnBox.get(), g = firstGps(ph);
+  if (pnEdit) v.note = $('#pn-note').value.trim();
+  await queuePor({ loc: pnLoc.get(), gps: ph.length ? g : (pnEdit ? { lat: pnEdit.lat, lng: pnEdit.lng } : g), photos: ph, por: v, source: 'Direct', uid: pnEdit ? pnEdit.id : null });
+  pnLoc.remember(); pnEdit = null; goBack();
+}
+function demoPors(rev) {
+  const u = user(), base = { range: 'Lamta', circle: 'Lamta', beat: 'Sukdi', comp: '1438', lat: 22.2771, lng: 80.265, act: 'Indian Forest Act 1927 s.26', photos: [], source: 'Patrol', designation: 'Beat Guard' };
+  return rev ? [Object.assign({}, base, { id: 'd1', porNo: '214/07', porDate: isoDay(new Date()), offence: 'Fire', accused: 'Unknown', area: '3.5', amount: '', desc: 'Ground fire spread from field burning', name: 'Sample Beat Guard', status: 'Submitted', pending: true, canReview: true, canClose: ['ranger', 'sdo', 'dfo', 'admin'].includes(role()), log: '28-12-2026 08:10 · Sample Beat Guard (Beat Guard): Registered' }),
+    Object.assign({}, base, { id: 'd2', porNo: '214/05', porDate: '2026-12-20', offence: 'Illegal felling', accused: 'Ram Singh s/o Shyam, Sukdi', seized: '4 teak logs, 1 axe', amount: '12000', desc: '4 teak trees felled', name: 'Sample Beat Guard', status: 'Verified by Deputy Ranger', pending: role() !== 'deputy', canReview: role() !== 'deputy', canClose: ['ranger', 'sdo', 'dfo', 'admin'].includes(role()), log: '20-12-2026 · Registered\n21-12-2026 · Deputy Ranger: Verified' })]
+    : [Object.assign({}, base, { id: 'd3', porNo: '214/06', porDate: '2026-12-24', offence: 'Encroachment', accused: 'Mohan Lal, Lotmara', area: '0.4', desc: 'Fresh ploughing in compartment', name: u.name, status: 'Returned', own: true, canEdit: true, log: '24-12-2026 · Registered\n25-12-2026 · Deputy Ranger: Returned for correction — add father’s name of accused' })];
+}
 
 /* ---------------- PATROL ---------------- */
 const PT = ['foot', 'vehicle', 'night', 'joint', 'special'];
@@ -1155,6 +1378,7 @@ function lamtaLayer(map, o = {}) {
 function openPatrol() { show('s-patrol'); }
 ONSHOW['s-patrol'] = async () => {
   const ap = await idb.get('kv', 'activePatrol'); if (ap) { P = ap; return resumePatrolUI(); }
+  renderTarget($('#pt-target'));
   const list = (await idb.all('patrols')).sort((a, b) => b.start - a.start);
   $('#pt-list').innerHTML = list.length ? list.map(p => `<div class="it" onclick="viewPatrol('${p.id}')"><div><b>${esc(t('pt.' + p.type))}</b> — ${esc(p.loc.beat)}<small>${fmtDT(new Date(p.start))} • ${(p.distance / 1000).toFixed(2)} km • ${p.obs.length} obs</small></div><span class="st ${p.synced ? 'ok' : ''}">${p.synced ? '✓' : '⬆'}</span></div>`).join('') : `<p class="muted">${esc(t('noPatrols'))}</p>`;
 };
@@ -1192,10 +1416,26 @@ function resumePatrolUI() {
   $('#pa-pause').textContent = P.pausedAt ? t('resume') : t('pause');
 }
 RERENDER['s-patrol-active'] = () => { $('#pa-pause').textContent = P && P.pausedAt ? t('resume') : t('pause'); renderObsList(); };
+/* In the Android app GPS runs in a foreground service, so the patrol keeps recording with the phone locked. */
+const bgGeo = () => window.MPP_NATIVE && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.BackgroundGeolocation;
+let bgWatchId = null;
 function startWatch() {
-  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  stopWatch();
   $('#pa-gps').textContent = t('waitingGps');
-  watchId = navigator.geolocation.watchPosition(onPos, e => { $('#pa-gps').textContent = t('gpsFail') + ' (' + e.message + ')'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+  const BG = bgGeo();
+  $('#pa-bg').textContent = BG ? '🔒 ' + t('bgNative') : 'ℹ️ ' + t('bgWeb');
+  if (BG) {
+    BG.addWatcher({ backgroundTitle: 'MP-Patrol – ' + t('patrolOn'), backgroundMessage: t('bgNative'), requestPermissions: true, stale: false, distanceFilter: 0 }, (loc, err) => {
+      if (err) { $('#pa-gps').textContent = (err.code === 'NOT_AUTHORIZED' ? t('bgDenied') : t('gpsFail') + ' (' + err.message + ')'); if (err.code === 'NOT_AUTHORIZED' && BG.openSettings && confirm(t('bgDenied'))) BG.openSettings(); return; }
+      if (!loc) return;
+      onPos({ coords: { latitude: loc.latitude, longitude: loc.longitude, altitude: loc.altitude ?? null, accuracy: loc.accuracy, altitudeAccuracy: loc.altitudeAccuracy ?? null, speed: loc.speed ?? null, heading: loc.bearing ?? null }, timestamp: loc.time || Date.now() });
+    }).then(id => { bgWatchId = id; }).catch(e => { $('#pa-gps').textContent = t('gpsFail') + ' (' + (e && e.message) + ')'; webWatch(); });
+  } else webWatch();
+}
+function webWatch() { watchId = navigator.geolocation.watchPosition(onPos, e => { $('#pa-gps').textContent = t('gpsFail') + ' (' + e.message + ')'; }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 }); }
+function stopWatch() {
+  if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (bgWatchId != null) { try { bgGeo() && bgGeo().removeWatcher({ id: bgWatchId }); } catch (e) {} bgWatchId = null; }
 }
 function onPos(pos) {
   lastFix = pos; if (!P) return;
@@ -1218,7 +1458,7 @@ function onPos(pos) {
   }
   seg.push(pt);
   if (m) m.lines[m.lines.length - 1].addLatLng([pt[0], pt[1]]);
-  if (Date.now() - persistAt > 2000) { persistAt = Date.now(); idb.put('kv', P, 'activePatrol'); }
+  if (Date.now() - persistAt > (document.visibilityState === 'visible' ? 2000 : 15000)) { persistAt = Date.now(); idb.put('kv', P, 'activePatrol'); }
 }
 function elapsed(p) { const end = p.end || Date.now(); return end - p.start - p.pausedMs - (p.pausedAt ? end - p.pausedAt : 0); }
 function fmtDur(ms) { const s = Math.floor(ms / 1000); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60); return h ? `${h}:${pad2(mi)}:${pad2(s % 60)}` : `${pad2(mi)}:${pad2(s % 60)}`; }
@@ -1237,7 +1477,7 @@ async function stopPatrol() {
   if (!P || !(await ask(t('confirmStop')))) return;
   if (P.pausedAt) { P.pausedMs += Date.now() - P.pausedAt; P.pausedAt = null; }
   P.end = Date.now(); P.segs = P.segs.filter(s => s.length);
-  if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  stopWatch();
   clearInterval(tickTimer); try { wakeLock && wakeLock.release(); } catch (e) {}
   const done = P; P = null;
   await idb.put('patrols', done); await idb.del('kv', 'activePatrol');
@@ -1246,7 +1486,7 @@ async function stopPatrol() {
     durationMin: Math.round(elapsed(done) / 60000), distanceKm: +(done.distance / 1000).toFixed(3), points: done.segs.reduce((a, s) => a + s.length, 0), selfieType: T.en['sf.' + (done.selfie || 'single')] };
   rec.startPhotos = done.startPhotos || [];
   rec.kml = buildKml(done);
-  rec.observations = done.obs.map(o => ({ id: o.id, time: o.time, cat: o.cat, catLabel: T.en['ob.' + o.cat], detail: o.detail, count: o.count, remarks: o.remarks, lat: o.lat, lng: o.lng, alt: o.alt, photos: o.photos }));
+  rec.observations = done.obs.map(o => ({ id: o.id, time: o.time, cat: o.cat, catLabel: T.en['ob.' + o.cat], detail: o.detail, count: o.count, remarks: o.remarks, lat: o.lat, lng: o.lng, alt: o.alt, photos: o.photos, porNo: o.porNo || '' }));
   await enqueue(rec, `${t('pt.' + done.type)} — ${done.loc.beat} — ${(done.distance / 1000).toFixed(2)} km`);
   toast(t('patrolSaved'));
   resetTo('s-home'); show('s-patrol'); viewPatrol(done.id);
@@ -1255,20 +1495,27 @@ async function stopPatrol() {
 let obBox;
 function openObs() {
   fillSel($('#ob-cat'), OB, 'ob.'); ['#ob-detail', '#ob-count', '#ob-rem'].forEach(s => $(s).value = '');
-  obBox = photoBox($('#ob-photos'), { teep: () => `${T.en['ob.' + $('#ob-cat').value]}${$('#ob-detail').value ? ' — ' + $('#ob-detail').value : ''} (Patrol, ${P.loc.beat})` });
+  obBox = photoBox($('#ob-photos'), { teep: () => `${T.en['ob.' + $('#ob-cat').value]}${$('#ob-detail').value ? ' — ' + $('#ob-detail').value : ''}${obPor && obPor.on() && obPor.get().porNo ? ' — POR ' + obPor.get().porNo : ''} (Patrol, ${P.loc.beat})` });
+  obPor = porToggle($('#ob-por'), () => offOf($('#ob-cat').value));
+  $('#ob-cat').onchange = () => obPor.syncOff();
   $('#obs-ov').classList.add('on');
 }
 function closeObs() { $('#obs-ov').classList.remove('on'); }
+let obPor = null;
 async function saveObs() {
+  const por = obPor && obPor.on() ? obPor.get() : null;
+  if (por && !por.porNo) return toast(t('porNeedNo'));
+  if (por && !obBox.count()) return toast(t('porNeedPhoto'));
   let pos = lastFix; if (!pos) { try { pos = await getPos(10000); } catch (e) {} }
   const ph = obBox.get(); const g = pos ? pos.coords : (ph[0] || {});
   const o = { id: 'obs-' + uid(), time: new Date().toISOString(), cat: $('#ob-cat').value, detail: $('#ob-detail').value.trim(), count: $('#ob-count').value.trim(), remarks: $('#ob-rem').value.trim(),
-    lat: g.latitude ?? g.lat ?? null, lng: g.longitude ?? g.lng ?? null, alt: g.altitude ?? g.alt ?? null, photos: ph };
+    lat: g.latitude ?? g.lat ?? null, lng: g.longitude ?? g.lng ?? null, alt: g.altitude ?? g.alt ?? null, photos: ph, porNo: por ? por.porNo : '' };
   P.obs.push(o); await idb.put('kv', P, 'activePatrol');
+  if (por) await queuePor({ loc: P.loc, gps: { lat: o.lat, lng: o.lng, alt: o.alt }, photos: ph, por, source: 'Patrol', sourceId: P.id });
   addObsMarker(o); renderObsList(); closeObs(); toast('✓');
 }
 function addObsMarker(o) { if (o.lat == null || !maps.active) return; L.marker([o.lat, o.lng]).addTo(maps.active.map).bindPopup(`<b>${esc(t('ob.' + o.cat))}</b><br>${esc(o.detail)}`); }
-function renderObsList() { if (!P) return; $('#pa-obs').innerHTML = P.obs.length ? P.obs.slice().reverse().map(o => `<div class="it"><div><b>${esc(t('ob.' + o.cat))}</b> ${esc(o.detail)}<small>${fmtTime(new Date(o.time))} • ${o.photos.length} 📷</small></div></div>`).join('') : `<p class="muted">${esc(t('none'))}</p>`; }
+function renderObsList() { if (!P) return; $('#pa-obs').innerHTML = P.obs.length ? P.obs.slice().reverse().map(o => `<div class="it"><div><b>${esc(t('ob.' + o.cat))}</b> ${esc(o.detail)}<small>${fmtTime(new Date(o.time))} • ${o.photos.length} 📷${o.porNo ? ' • 📋 POR ' + esc(o.porNo) : ''}</small></div></div>`).join('') : `<p class="muted">${esc(t('none'))}</p>`; }
 /* view, KML */
 let viewing = null;
 async function viewPatrol(id) {
@@ -1340,6 +1587,7 @@ const INS = [
   { k: 'munara', none: 'notchecked', yes: 'checked', munara: true, fields: [['no', 'f.munaraNo', 't'], ['cond', 'f.cond', 's', ['intact', 'damaged', 'missing', 'shifted']]] }
 ];
 let inLoc, IN = {};
+const INS_OFF = { katai: 'felling', atikraman: 'encroach', mining: 'mining' };
 function openInspect() { show('s-inspect'); }
 ONSHOW['s-inspect'] = () => {
   inLoc = locSel($('#in-loc')); $('#in-date').value = isoDay(new Date()); $('#in-rem').value = '';
@@ -1381,9 +1629,10 @@ function addEntry(it) {
   el.className = 'ent'; el.dataset.id = id;
   el.innerHTML = `<div class="eh"><b class="eno"></b><span class="egps muted">${esc(t('entGpsWait'))}</span><button type="button" class="mini red edel" aria-label="delete">✕</button></div>
     <div class="grid2">${it.fields.map(f => fieldHtml(it, f)).join('')}</div>
-    <label>${esc(t('remarks'))}</label><input class="erem"><label>${esc(t('entPhoto'))} *</label><div class="eph"></div>`;
+    <label>${esc(t('remarks'))}</label><input class="erem"><label>${esc(t('entPhoto'))} *</label><div class="eph"></div><div class="epor"></div>`;
   $('#ins-' + it.k + ' .ents').appendChild(el);
   const ent = { id, el };
+  if (INS_OFF[it.k]) ent.por = porToggle($('.epor', el), () => INS_OFF[it.k]);
   ent.box = photoBox($('.eph', el), {
     teep: () => { const l = inLoc.get(); const n = st.entries.indexOf(ent) + 1; return `Beat inspection: ${T.en['in.' + it.k]} #${n}${entDesc(it, el, true) ? ' — ' + entDesc(it, el, true) : ''}${$('.erem', el).value ? ' — ' + $('.erem', el).value : ''} — ${l.beat}`; },
     onChange: () => { const ph = ent.box.get(), g = firstGps(ph), cp = compAt(g.lat, g.lng);
@@ -1412,6 +1661,8 @@ async function submitInspect() {
     if (!st.entries.length) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needEntry')} ${t('in.' + it.k)}`); }
     const bad = st.entries.findIndex(e => !e.box.count());
     if (bad >= 0) { st.entries[bad].el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('needItemPhoto')} ${t('in.' + it.k)} #${bad + 1}`, 3500); }
+    const np = st.entries.findIndex(e => e.por && e.por.on() && !e.por.get().porNo);
+    if (np >= 0) { st.entries[np].el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return toast(`${t('porNeedNo')} — ${t('in.' + it.k)} #${np + 1}`, 3500); }
   }
   inLoc.remember();
   const rec = baseRecord('inspection', inLoc.get());
@@ -1423,7 +1674,8 @@ async function submitInspect() {
     const entries = yes ? st.entries.map((e, i) => {
       const v = {}; it.fields.forEach(([k]) => v[k] = $(`[data-f=${k}]`, e.el).value.trim());
       const ph = e.box.get(), g = firstGps(ph), cp = compAt(g.lat, g.lng);
-      return { id: 'ent-' + uid(), no: it.munara ? (v.no || String(i + 1)) : String(i + 1), status: it.munara ? T.en['o.' + v.cond] : 'Found', fields: v,
+      const por = e.por && e.por.on() ? e.por.get() : null;
+      return { id: 'ent-' + uid(), por, porNo: por ? por.porNo : '', no: it.munara ? (v.no || String(i + 1)) : String(i + 1), status: it.munara ? T.en['o.' + v.cond] : 'Found', fields: v,
         details: entDesc(it, e.el, true), qty: it.qtyKey ? v[it.qtyKey] : '', remarks: $('.erem', e.el).value.trim(),
         lat: g.lat ?? null, lng: g.lng ?? null, alt: g.alt ?? null, comp: cp ? cp.c : '', time: ph[0] ? ph[0].time : '', photos: ph };
     }) : [];
@@ -1436,7 +1688,10 @@ async function submitInspect() {
   });
   rec.gps = firstGps(rec.items.flatMap(i => i.photos.concat(...i.entries.map(e => e.photos))));
   const n = rec.items.reduce((a, i) => a + i.entries.length, 0);
-  await enqueue(rec, `${t('inspect')} — ${rec.loc.beat}${n ? ` (${n} ${t('entries')})` : ''}`); goBack();
+  const pors = []; rec.items.forEach(i => i.entries.forEach(e => { if (e.por) { pors.push({ loc: rec.loc, gps: { lat: e.lat, lng: e.lng, alt: e.alt }, photos: e.photos, por: e.por, source: 'Beat inspection', sourceId: rec.uid }); delete e.por; } }));
+  await enqueue(rec, `${t('inspect')} — ${rec.loc.beat}${n ? ` (${n} ${t('entries')})` : ''}`);
+  for (const x of pors) await queuePor(x);
+  goBack();
 }
 
 /* ---------------- ATTENDANCE (with HQ check) ---------------- */
@@ -1667,23 +1922,45 @@ ONSHOW['s-gis'] = async () => {
   G.lamGroup = null; renderLamta();
   G.layers.forEach(renderLayer);
   setTimeout(() => zoomTo(gisBounds()), 260);
+  G.follow = false; addLocate(G.map);
   gisWatchStart();
   setTool('gps');
 };
+/* Round "my location" button on the map: tap = fly to current GPS position and keep following; drag the map to stop following. */
+function addLocate(map) {
+  const Ctl = L.Control.extend({ options: { position: 'bottomright' }, onAdd() {
+    const b = L.DomUtil.create('button', 'locbtn'); b.type = 'button'; b.title = t('myLoc'); b.setAttribute('aria-label', t('myLoc')); b.innerHTML = '◎';
+    L.DomEvent.disableClickPropagation(b); L.DomEvent.on(b, 'click', e => { L.DomEvent.stop(e); locateMe(); }); G.locBtn = b; return b; } });
+  new Ctl().addTo(map);
+  map.on('dragstart', () => { if (G.follow) { G.follow = false; G.locBtn && G.locBtn.classList.remove('on'); } });
+}
+async function locateMe() {
+  const b = G.locBtn; if (!G.map) return;
+  let p = G.fix && Date.now() - G.fix.timestamp < 30000 ? G.fix : null;
+  if (!p) { b && b.classList.add('wait'); try { p = await getPos(20000); G.fix = p; gisFix(p); } catch (e) { toast(e.message); } b && b.classList.remove('wait'); }
+  if (!p || !G.map) return;
+  G.follow = true; b && b.classList.add('on');
+  G.map.flyTo([p.coords.latitude, p.coords.longitude], Math.max(G.map.getZoom(), 17), { duration: 0.8 });
+}
 RERENDER['s-gis'] = () => { if (G.tool) setTool(G.tool); };
 function gisWatchStart() {
   if (G.watch != null) return;
   G.watch = navigator.geolocation.watchPosition(p => {
-    G.fix = p; lastFix = p; const c = p.coords, ll = [c.latitude, c.longitude];
+    G.fix = p; lastFix = p; const c = p.coords;
     if (!G.map) return;
-    if (!G.me) {
-      G.acc = L.circle(ll, { radius: c.accuracy, color: '#1e88e5', weight: 1, fillOpacity: .08, interactive: false }).addTo(G.map);
-      G.me = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1e88e5', fillOpacity: 1, interactive: false }).addTo(G.map);
-      if (!gisBounds()) G.map.setView(ll, 16);
-    } else { G.me.setLatLng(ll); G.acc.setLatLng(ll).setRadius(c.accuracy); }
+    gisFix(p);
+    if (G.follow) G.map.panTo([c.latitude, c.longitude], { animate: true });
     if (G.tool === 'gps') renderGps();
     if (G.tool === 'compass' && G.headSrc !== 'sensor' && c.heading != null && !isNaN(c.heading) && c.speed > 0.5) setHeading(c.heading, 'gps');
   }, () => { if (G.tool === 'gps') renderGps(); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+}
+function gisFix(p) {
+  const c = p.coords, ll = [c.latitude, c.longitude]; if (!G.map) return;
+  if (!G.me) {
+    G.acc = L.circle(ll, { radius: c.accuracy, color: '#1e88e5', weight: 1, fillOpacity: .08, interactive: false }).addTo(G.map);
+    G.me = L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: '#1e88e5', fillOpacity: 1, interactive: false }).addTo(G.map);
+    if (!gisBounds()) G.map.setView(ll, 16);
+  } else { G.me.setLatLng(ll); G.acc.setLatLng(ll).setRadius(c.accuracy); }
 }
 function gisStop() { if (G.watch != null) { navigator.geolocation.clearWatch(G.watch); G.watch = null; } compassOff(); G.draw = null; G.map = null; }
 
