@@ -285,8 +285,11 @@ function sendOtp_(u, otp) {
     try {
       const url = tmpl.replace(/\{mobile\}/g, mobile).replace(/\{otp\}/g, otp).replace(/\{message\}/g, encodeURIComponent(msg));
       const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true, method: (props.getProperty('SMS_METHOD') || 'get').toLowerCase() });
-      if (res.getResponseCode() >= 200 && res.getResponseCode() < 300) return 'SMS ******' + mobile.slice(-4);
-      smsErr = 'SMS gateway error ' + res.getResponseCode() + ': ' + res.getContentText().slice(0, 150);
+      const body = res.getContentText();
+      let bad = false; try { const j = JSON.parse(body); bad = j && (j.return === false || j.status === 'error' || j.success === false); } catch (x) {}
+      console.log('SMS gateway reply: ' + body.slice(0, 300));
+      if (res.getResponseCode() >= 200 && res.getResponseCode() < 300 && !bad) return 'SMS ******' + mobile.slice(-4);
+      smsErr = 'SMS gateway error ' + res.getResponseCode() + ': ' + body.slice(0, 200);
     } catch (x) { smsErr = String(x.message || x); }
     console.warn(smsErr);
   }
@@ -756,7 +759,12 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 
 /* =================== admin utilities (run from editor) =================== */
 /** Sends a test OTP SMS to the first user in the Users tab. */
-function testSms() { const u = rows_('Users')[0]; Logger.log(sendOtp_(u, '123456')); }
+/** Run from the editor: sends a test OTP (123456) to the first person in the Users tab and logs the gateway's reply. */
+function testSms() {
+  const u = rows_('Users')[0];
+  if (!PropertiesService.getScriptProperties().getProperty('SMS_URL')) Logger.log('SMS_URL is not set in Project Settings → Script Properties.');
+  try { Logger.log('Result: ' + sendOtp_(Object.assign({}, u, { Email: '' }), '123456')); } catch (e) { Logger.log('FAILED: ' + e.message); }
+}
 /** Removes expired sessions/OTPs. Optional: add a daily time trigger for this. */
 function cleanup() {
   ['Sessions', 'OTP'].forEach(function (n) {
