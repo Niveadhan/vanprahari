@@ -1,5 +1,5 @@
 /* Van Prahari — the ONLY file you need to edit after deploying the backend.
    Paste your Google Apps Script Web app URL between the quotes.            */
 window.VP_CONFIG = {
-  API_URL: 'https://script.google.com/macros/s/AKfycbzs4IEa3hxfi9R-NXXMBliDUGE1ocqrVSTAHO-s8quSi1vZ31P5gZZkWEy4aMhsDBND/exec'
+  API_URL: 'https://script.google.com/macros/s/AKfycbx9up_QpSBnF_1QMYbnwBy0frzfqNZGpI2Mp5HSP9qSTTah2QR_-yoOMafkUX36-6Qf/exec'
 };

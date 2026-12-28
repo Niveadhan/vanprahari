@@ -169,6 +169,7 @@ tr.click{cursor:pointer}
 /* ================= setup ================= */
 const LSv = k => { try { return JSON.parse(localStorage.getItem(k) || '""'); } catch (e) { return ''; } };
 const clean = u => String(u || '').replace(/[\u2018\u2019\u201C\u201D'"`\s]/g, '');
+try { ['vp_api', 'vp_apiLast'].forEach(k => { if (String(localStorage.getItem(k) || '').includes('AKfycbzs4IEa3hxfi9R-NXXMBliDUGE1ocqrVSTAHO-s8quSi1vZ31P5gZZkWEy4aMhsDBND')) localStorage.removeItem(k); }); } catch (e) {}
 let API = clean(LSv('vp_api') || (window.VP_CONFIG && window.VP_CONFIG.API_URL) || LSv('vp_apiLast'));
 let DEMO = !API;
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];

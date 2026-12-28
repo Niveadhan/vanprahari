@@ -770,6 +770,8 @@ const idb = (() => {
 /* ---------------- backend ---------------- */
 const cleanUrl = u => String(u || '').replace(/[\u2018\u2019\u201C\u201D'"`\s]/g, '').trim();
 /* backend URL: saved on this phone (admin) → config.js → last URL that worked */
+/* moved to the new Google account's backend (Dec 2026): forget the old address if it was saved on this phone */
+try { ['api', 'apiLast'].forEach(k => { if (String(LS.get(k, '')).includes('AKfycbzs4IEa3hxfi9R-NXXMBliDUGE1ocqrVSTAHO-s8quSi1vZ31P5gZZkWEy4aMhsDBND')) LS.del(k); }); } catch (e) {}
 function apiUrl() { return cleanUrl(LS.get('api', '') || CONFIG.API_URL || LS.get('apiLast', '')); }
 function apiSrc() { return LS.get('api', '') ? t('cnSrcPhone') : CONFIG.API_URL ? 'config.js' : LS.get('apiLast', '') ? t('cnSrcLast') : '—'; }
 async function api(action, body) {
