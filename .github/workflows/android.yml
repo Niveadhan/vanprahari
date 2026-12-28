@@ -35,7 +35,7 @@ jobs:
           KS_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -e
-          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > /tmp/ks.jks; PW="$KS_PW"; echo "KIND=release" >> $GITHUB_ENV
+          if [ -n "$KS_B64" ]; then printf '%s\n' "$KS_B64" | tr -d '\r' | awk '{ gsub(/[[:space:]]/, ""); if (length($0) > m) { m = length($0); l = $0 } } END { print l }' | base64 -d > /tmp/ks.jks; PW="$(printf '%s' "$KS_PW" | tr -d '[:space:]')"; keytool -list -keystore /tmp/ks.jks -storepass "$PW" > /dev/null || { echo "::error::Signing key secrets are wrong: check ANDROID_KEYSTORE_PASSWORD and ANDROID_KEYSTORE_B64"; exit 1; }; echo "KIND=release" >> $GITHUB_ENV
           else   # no secrets yet: temporary key, test build only
             PW=temp-$RANDOM$RANDOM; keytool -genkeypair -keystore /tmp/ks.jks -alias mppatrol -keyalg RSA -keysize 2048 -validity 365 -storepass "$PW" -keypass "$PW" -dname "CN=MP-Patrol test" >/dev/null; echo "KIND=test" >> $GITHUB_ENV; fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
